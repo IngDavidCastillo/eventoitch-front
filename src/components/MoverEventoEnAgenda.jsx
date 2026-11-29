@@ -29,8 +29,9 @@ const HORA_CIERRA = '21:00';
 const ABRE = minutos(HORA_ABRE);
 const CIERRA = minutos(HORA_CIERRA);
 const aHora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-// Hora actual redondeada a la siguiente media hora (para no ofrecer horas que ya pasaron)
-const ahoraRedondeada = () => Math.ceil(minutos(horaActual()) / 30) * 30;
+// Siguiente media hora DESPUES de la actual (para no ofrecer horas que ya pasaron). Antes con Math.ceil, a las 10:00 en punto
+// se ofrecia 10:00 y el formulario la marcaba "Esa hora ya pasó" (la hora de inicio debe ser mayor que la actual)
+const ahoraRedondeada = () => (Math.floor(minutos(horaActual()) / 30) + 1) * 30;
 
 // ignorarEvento: al reprogramar, la reserva del mismo evento no cuenta como ocupada
 function useOcupacion({ espacioId, dias, ignorarEvento = null, token }) {
