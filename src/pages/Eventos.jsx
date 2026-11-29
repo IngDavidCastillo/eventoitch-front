@@ -435,7 +435,9 @@ function DetalleEvento({ id, version, espacios = [], puedeModificar, colorDe, on
   // Los dos abren su panel sobre la Agenda. Sin fecha no hay reserva que mover: se aparta
   const enRiesgo = e?.estado === 'EN_RIESGO' && !yaTermino;
   const motivoMover = e?.fecha ? null : 'No tiene lugar ni fecha: usa "Apartar lugar y fecha".';
-  const botonReprogramar = () => accion('update', 'Reprogramar', () => onReprogramar(e), esVariosDias(e) ? 'Dura varios días: cada día se mueve en Reservas.' : motivoMover);
+  // Un evento que ya empezo no se reprograma (igual que en "Cambios del evento"); tambien en el aviso de riesgo
+  const motivoReprogramar = esVariosDias(e) ? 'Dura varios días: cada día se mueve en Reservas.' : yaEmpezo ? 'El evento ya empezó: no se puede reprogramar.' : motivoMover;
+  const botonReprogramar = () => accion('update', 'Reprogramar', () => onReprogramar(e), motivoReprogramar);
   const botonUbicacion = () => accion('swap_horiz', 'Cambiar de espacio', () => onUbicacion(e), motivoMover);
   const botonCancelar = () => accion('event_busy', 'Cancelar evento', () => onEstado(e, 'CANCELADO'), yaTermino ? MOTIVO_YA_TERMINO : null, 'peligro');
   const botonFinalizar = () =>
@@ -925,7 +927,13 @@ export default function Eventos() {
                       <span className="tabular text-tenue">#{e.id}</span> · {e.categoriaNombre ?? `Categoría ${e.categoria}`}
                       {marcaFecha(e) && <span className="text-tenue"> · {marcaFecha(e)}</span>}
                     </p>
-                    <p className="mt-2 flex items-center gap-1 text-xs text-texto-2 tabular">
+                    {e.fecha && (
+                      <p className="mt-2 flex items-center gap-1 text-xs text-texto-2 tabular">
+                        <Icono nombre="calendar_today" className="text-[14px]" />
+                        <span className="truncate">{[textoFechas(e), textoHorario(e)].filter(Boolean).join(' · ')}</span>
+                      </p>
+                    )}
+                    <p className={`${e.fecha ? 'mt-1' : 'mt-2'} flex items-center gap-1 text-xs text-texto-2 tabular`}>
                       <Icono nombre="groups" className="text-[14px]" />
                       Cupo {Number(e.cupoMaximo).toLocaleString('es-MX')}
                       <span className="truncate">
@@ -946,7 +954,8 @@ export default function Eventos() {
                     <th className="w-16 px-5 py-2.5 font-semibold">N.º</th>
                     <th className="px-3 py-2.5 font-semibold">Evento</th>
                     <th className="w-48 px-3 py-2.5 font-semibold">Categoría</th>
-                    {/* Fecha, horario y lugar ya se ven en Reservas y Agenda (vistas de David) y en el detalle del evento:
+                    {/* La fecha y el horario van debajo del titulo; el lugar se ve en el detalle, Reservas y Agenda (vistas de David).
+                    Columnas anteriores:
                     <th className="w-52 px-3 py-2.5 font-semibold">Fecha</th>
                     <th className="w-32 px-3 py-2.5 font-semibold">Horario</th>
                     <th className="px-3 py-2.5 font-semibold">Lugar</th> */}
@@ -971,6 +980,8 @@ export default function Eventos() {
                             <span className="truncate text-sm font-medium text-texto group-hover:text-marino group-hover:underline">{e.titulo}</span>
                           </button>
                         </Globo>
+                        {/* Fecha y horario debajo del titulo (sin columna propia: el titulo se quedaria sin espacio a 1400px) */}
+                        {e.fecha && <span className="mt-0.5 block truncate pl-[18px] text-xs text-texto-2 tabular">{[textoFechas(e), textoHorario(e)].filter(Boolean).join(' · ')}</span>}
                       </td>
                       <td className="truncate px-3 py-2.5 text-sm text-texto-2">{e.categoriaNombre ?? `Categoría ${e.categoria}`}</td>
                       <td className="truncate px-3 py-2.5 text-sm text-texto-2">
