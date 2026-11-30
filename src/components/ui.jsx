@@ -59,6 +59,12 @@ const ESTADOS = {
   MANTENIDO: ['info', 'Mantenido'],
   REPROGRAMADO: ['aviso', 'Reprogramado'],
   CAMBIO_UBICACION: ['aviso', 'Cambio de ubicación'],
+  // ms-inscripciones: inscripciones y solicitudes de invitados y docentes
+  INSCRITO: ['exito', 'Inscrito'],
+  EN_LISTA_ESPERA: ['aviso', 'En lista de espera'],
+  PENDIENTE: ['aviso', 'Pendiente'],
+  ACEPTADO: ['exito', 'Aceptada'],
+  DENEGADO: ['peligro', 'Denegada'],
 };
 
 export function Insignia({ tono = 'neutro', punto = false, children, className = '' }) {
