@@ -26,6 +26,7 @@ No pongas contraseñas ni llaves en el front: todo lo que empieza con `VITE_` lo
 | Panel, Agenda de espacios, Reservas | ms-agenda (8086) | David |
 | Espacios, Eventos, Categorías | ms-espacios (8085), ms-eventos (8083), ms-categorias (8084) | Roberta |
 | Correo de bienvenida | ms-notificaciones (9093) | [compañera] |
+| Mis inscripciones, Inscritos, Pase de lista | ms-inscripciones (8087), ms-qr (8088), ms-asistencia (8089) | Andrea |
 
 ## Carpetas
 
@@ -68,7 +69,7 @@ Pasos para tu vista:
 ## Subirlo a la nube (Vercel)
 
 1. En Vercel: Add New › Project › repositorio `eventoitch-front` (rama `main`). Vercel detecta Vite: build `npm run build`, carpeta `dist`.
-2. Settings › Environment Variables, con las URL **https** públicas de cada servicio (sin `/` al final): `VITE_AUTH_URL`, `VITE_USUARIOS_URL`, `VITE_AGENDA_URL` y, como respaldo, `VITE_ESPACIOS_URL`, `VITE_EVENTOS_URL`, `VITE_CATEGORIAS_URL`. Después de cambiarlas hay que volver a desplegar (Redeploy), porque Vite las mete al compilar.
+2. Settings › Environment Variables, con las URL **https** públicas de cada servicio (sin `/` al final): `VITE_AUTH_URL`, `VITE_USUARIOS_URL`, `VITE_AGENDA_URL`, `VITE_INSCRIPCIONES_URL`, `VITE_QR_URL`, `VITE_ASISTENCIA_URL` y, como respaldo, `VITE_ESPACIOS_URL`, `VITE_EVENTOS_URL`, `VITE_CATEGORIAS_URL`. Después de cambiarlas hay que volver a desplegar (Redeploy), porque Vite las mete al compilar.
 3. `vercel.json`: ya apunta al Eureka del equipo, `https://eventoitch-eureka.onrender.com` (si cambia, se cambia ahí). Así el indicador de servicios puede leer Eureka (el navegador no puede hacerlo directo porque Eureka no manda permisos CORS). La otra regla manda todas las rutas a `index.html` para que funcionen enlaces como `/restablecer?token=...`.
 4. La URL que da Vercel (ej. `https://eventoitch.vercel.app`) va en `CORS_ORIGENES` de los micros y en `FRONT_URL` de ms-autenticacion.
 
