@@ -22,12 +22,15 @@ const MENU = [
   { a: '/agenda', texto: 'Agenda de espacios', icono: 'calendar_month' },
   { a: '/reservas', texto: 'Reservas', icono: 'event_available' },
   { a: '/eventos', texto: 'Eventos', icono: 'event' },
+  { a: '/inscripciones', texto: 'Mis inscripciones', icono: 'how_to_reg', roles: ['ESTUDIANTE', 'DOCENTE', 'INVITADO'] },
+  { a: '/inscritos', texto: 'Inscritos', icono: 'groups', roles: ['ORGANIZADOR', 'ADMINISTRADOR'] },
+  { a: '/pase-lista', texto: 'Pase de lista', icono: 'qr_code_scanner', roles: ['ORGANIZADOR', 'ADMINISTRADOR'] },
   { a: '/usuarios', texto: 'Usuarios', icono: 'group', roles: ['ADMINISTRADOR'] },
   { a: '/categorias', texto: 'Categorías', icono: 'sell', roles: ['ADMINISTRADOR', 'ORGANIZADOR'] },
   { a: '/espacios', texto: 'Espacios', icono: 'location_city', roles: ['ADMINISTRADOR', 'ORGANIZADOR'] },
 ];
 
-const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/eventos': 'Eventos' };
+const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/eventos': 'Eventos', '/inscripciones': 'Mis inscripciones', '/inscritos': 'Inscritos', '/pase-lista': 'Pase de lista' };
 
 function MenuLateral({ onNueva }) {
   const { sesion, cerrarSesion } = useAuth();

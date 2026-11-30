@@ -10,6 +10,10 @@ export const AGENDA_URL = import.meta.env.VITE_AGENDA_URL ?? 'http://localhost:8
 export const ESPACIOS_URL = import.meta.env.VITE_ESPACIOS_URL ?? '';
 export const EVENTOS_URL = import.meta.env.VITE_EVENTOS_URL ?? '';
 export const CATEGORIAS_URL = import.meta.env.VITE_CATEGORIAS_URL ?? '';
+// Inscripciones, asistencia y QR. Si se dejan vacias, se usa la direccion con la que estan registrados en Eureka.
+export const INSCRIPCIONES_URL = import.meta.env.VITE_INSCRIPCIONES_URL ?? '';
+export const QR_URL = import.meta.env.VITE_QR_URL ?? '';
+export const ASISTENCIA_URL = import.meta.env.VITE_ASISTENCIA_URL ?? '';
 
 // ms-usuarios guarda la foto como ruta (/api/v1/usuarios/5/foto?v=...): aqui se le pone el servidor delante.
 // Si es un enlace completo (https://...) se usa tal cual.
