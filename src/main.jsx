@@ -14,3 +14,11 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// PWA: registra el service worker solo en produccion (Vercel), para que el cel ofrezca "Instalar app".
+// En desarrollo no se registra para no interferir con la recarga de Vite.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
