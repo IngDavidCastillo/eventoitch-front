@@ -11,6 +11,7 @@ import { preferencia } from '../../utils/preferencias';
 import Marca from './Marca';
 import BotonTema from '../BotonTema';
 import IndicadorServicios from '../IndicadorServicios';
+import CampanaNotificaciones from '../CampanaNotificaciones';
 import BarraCarga from '../BarraCarga';
 import NuevaReserva from '../../pages/NuevaReserva';
 
@@ -108,6 +109,7 @@ function BarraSuperior() {
       <p className="md:hidden font-titulo font-semibold text-texto">{TITULOS[pathname]}</p>
       <div className="ml-auto flex items-center gap-3">
         <IndicadorServicios />
+        <CampanaNotificaciones />
         <BotonTema />
         <Link to="/perfil" className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-borde-suave">
           <div className="hidden sm:block text-right leading-tight">
