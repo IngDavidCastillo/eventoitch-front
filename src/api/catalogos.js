@@ -9,16 +9,18 @@ import { servicioCaido, urlEnEureka } from './servicios';
 // Si un servicio de Roberta no contesta, no se le vuelve a esperar en 30 s (antes cada pantalla
 // se quedaba 6 s esperandolo). Tampoco se le pregunta si el indicador de servicios ya lo ve apagado.
 const PAUSA_MS = 30000;
+// ms-eventos arma cada evento preguntando a categorias, espacios y agenda (planes gratis): tarda mas de 6 s
+const EVENTOS_ESPERA_MS = 20000;
 const pausados = new Map(); // url -> hasta cuando no se le pregunta
 
 // id: nombre en Eureka (MS-ESPACIOS); respaldo: URL de .env.local; ruta: /api/v1/espacios
-async function pedirCatalogo(id, respaldo, ruta, token) {
+async function pedirCatalogo(id, respaldo, ruta, token, tiempo = 6000) {
   const base = (await urlEnEureka(id)) || respaldo;
   if (!base) throw new Error(`${id} no esta en Eureka`);
   const url = `${base.replace(/\/$/, '')}${ruta}`;
   if (servicioCaido(id) || (pausados.get(url) ?? 0) > Date.now()) throw new Error(`${id} no responde`);
   try {
-    const datos = await pedir(url, { token, tiempo: 6000 });
+    const datos = await pedir(url, { token, tiempo });
     pausados.delete(url);
     return datos;
   } catch (e) {
@@ -47,7 +49,7 @@ export async function listarEspacios(token) {
 
 export async function listarEventos(token) {
   try {
-    return { eventos: await pedirCatalogo('MS-EVENTOS', EVENTOS_URL, '/api/v1/eventos', token), enLinea: true };
+    return { eventos: await pedirCatalogo('MS-EVENTOS', EVENTOS_URL, '/api/v1/eventos', token, EVENTOS_ESPERA_MS), enLinea: true };
   } catch {
     return { eventos: [], enLinea: false };
   }
