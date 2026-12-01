@@ -51,6 +51,30 @@ export async function quitarFotoEspacio(id, token) {
   return pedir(`${await base()}/${id}/foto`, { metodo: 'DELETE', token });
 }
 
+// ---------- Tipos de espacio (/api/v1/tipos-espacio): aula, auditorio, explanada... ----------
+// Cada tipo: { id, clave, nombre, descripcion, estatus, espacios }. El espacio guarda la clave en "tipo".
+const baseTipos = async () => `${await servidorEspacios()}/api/v1/tipos-espacio`;
+
+// GET -> activos; con todas=true tambien los dados de baja (solo ADMINISTRADOR)
+export async function listarTiposEspacio(todas, token) {
+  return pedir(`${await baseTipos()}${todas ? '?todas=true' : ''}`, { token });
+}
+
+// POST -> 201 (solo ADMINISTRADOR); si el nombre existe dado de baja, se reactiva
+export async function crearTipoEspacio(tipo, token) {
+  return pedir(await baseTipos(), { metodo: 'POST', cuerpo: tipo, token });
+}
+
+// PUT /{id}: cambia nombre y descripcion (la clave no cambia)
+export async function actualizarTipoEspacio(id, tipo, token) {
+  return pedir(`${await baseTipos()}/${id}`, { metodo: 'PUT', cuerpo: tipo, token });
+}
+
+// DELETE /{id}: baja logica; 409 si algun espacio activo lo usa
+export async function eliminarTipoEspacio(id, token) {
+  return pedir(`${await baseTipos()}/${id}`, { metodo: 'DELETE', token });
+}
+
 // GET /espacios/{id}/foto es publico (no necesita token), asi que se puede usar directo en <img>.
 // El servicio guarda siempre el mismo nombre de archivo: `version` obliga al navegador a pedir la foto nueva.
 export function urlFotoEspacio(servidor, id, version = '') {
