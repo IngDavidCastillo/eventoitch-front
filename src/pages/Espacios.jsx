@@ -6,10 +6,14 @@ import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import {
   actualizarEspacio,
+  actualizarTipoEspacio,
   buscarEspacios,
   crearEspacio,
+  crearTipoEspacio,
   eliminarEspacio,
+  eliminarTipoEspacio,
   listarEspacios,
+  listarTiposEspacio,
   quitarFotoEspacio,
   servidorEspacios,
   subirFotoEspacio,
@@ -59,7 +63,15 @@ import {
 const MAX_NOMBRE = 100;
 const MAX_UBICACION = 150;
 const MIN_TEXTO = 3; // minimo para nombre y ubicacion (regla del formulario; el servicio no pone minimo)
-const TIPOS = ['AULA', 'AUDITORIO', 'CANCHA', 'LABORATORIO'];
+// (30 nov 2026) Antes los tipos eran fijos: const TIPOS = ['AULA', 'AUDITORIO', 'CANCHA', 'LABORATORIO'];
+// Ahora vienen de ms-espacios (/api/v1/tipos-espacio) y el ADMINISTRADOR puede crear mas (ej. Explanada).
+// Estos 4 solo se usan si el servicio aun no tiene la lista de tipos.
+const TIPOS_BASE = ['AULA', 'AUDITORIO', 'CANCHA', 'LABORATORIO'];
+// Nombre de cada clave segun la ultima lista que llego del servicio (la llena la pagina al cargar los tipos)
+let NOMBRES_TIPO = {};
+// "AREA_VERDE" -> "Area verde" cuando todavia no llega el nombre
+const claveLegible = (t) => (t ? t.charAt(0) + t.slice(1).toLowerCase().replace(/_/g, ' ') : '');
+const nombreTipo = (t) => NOMBRES_TIPO[t] || tipoEspacio(t) || claveLegible(t);
 // Estados de un evento que ya no ocupan el espacio
 const EVENTO_TERMINADO = ['CANCELADO', 'FINALIZADO'];
 
@@ -70,7 +82,7 @@ const ORDENES = [
   { valor: 'mayor', texto: 'Mayor capacidad', icono: 'groups', fn: (a, b) => (b.capacidad ?? 0) - (a.capacidad ?? 0) },
   { valor: 'menor', texto: 'Menor capacidad', icono: 'person', fn: (a, b) => (a.capacidad ?? 0) - (b.capacidad ?? 0) },
 ];
-const FILTRO_TIPOS = [{ valor: '', texto: 'Todos los tipos', icono: 'apps' }, ...TIPOS.map((t) => ({ valor: t, texto: tipoEspacio(t), icono: iconoEspacio(t) }))];
+const filtroTipos = (claves) => [{ valor: '', texto: 'Todos los tipos', icono: 'apps' }, ...claves.map((t) => ({ valor: t, texto: nombreTipo(t), icono: iconoEspacio(t) }))];
 
 // Estado que se muestra: inactivo (dado de baja) o, si esta activo, su disponibilidad
 const estadoDe = (e) => (e.estatus === 0 ? 'INACTIVO' : e.estado ?? 'DISPONIBLE');
@@ -107,11 +119,35 @@ function FotoEspacio({ servidor, espacio, version, className = '', icono = 'text
   );
 }
 
-// ---------- Tipo de espacio: 4 botones con su icono ----------
-function SelectorTipo({ valor, onChange, error }) {
+// ---------- Tipo de espacio: un boton por tipo con su icono y, para el ADMINISTRADOR, "Nuevo tipo" ----------
+// (30 nov 2026) Antes eran solo los 4 tipos fijos; ahora son los que da ms-espacios y se puede crear uno aqui mismo
+function SelectorTipo({ valor, onChange, error, tipos, onNuevoTipo }) {
+  const [creando, setCreando] = useState(false);
+  const [nombre, setNombre] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [falla, setFalla] = useState(null);
+  // Si el espacio tiene un tipo que ya se dio de baja, tambien se muestra para que no se pierda al editar
+  const claves = valor && !tipos.includes(valor) ? [...tipos, valor] : tipos;
+
+  async function crear() {
+    setGuardando(true);
+    setFalla(null);
+    try {
+      const nuevo = await onNuevoTipo(nombre.trim());
+      onChange(nuevo.clave);
+      setCreando(false);
+      setNombre('');
+    } catch (err) {
+      setFalla(mensajeTipo(err, nombre.trim()));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   return (
+    <>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Tipo de espacio">
-      {TIPOS.map((t) => {
+      {claves.map((t) => {
         const elegido = valor === t;
         return (
           <button
@@ -125,11 +161,46 @@ function SelectorTipo({ valor, onChange, error }) {
             }`}
           >
             <Icono nombre={iconoEspacio(t)} className="text-[22px]" />
-            {tipoEspacio(t)}
+            {nombreTipo(t)}
           </button>
         );
       })}
+      {onNuevoTipo && (
+        <button
+          type="button"
+          onClick={() => setCreando((c) => !c)}
+          aria-expanded={creando}
+          className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-borde bg-superficie text-xs font-medium text-marino hover:bg-borde-suave"
+        >
+          <Icono nombre={creando ? 'close' : 'add'} className="text-[22px]" />
+          {creando ? 'Cancelar' : 'Nuevo tipo'}
+        </button>
+      )}
     </div>
+    {creando && (
+      <div className="mt-2 flex flex-wrap items-start gap-2">
+        <Entrada
+          icono="category"
+          placeholder="Ej. Explanada"
+          value={nombre}
+          maxLength={50}
+          autoFocus
+          onChange={(e) => setNombre(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (nombre.trim().length >= 3) crear();
+            }
+          }}
+          className="h-10 flex-1 min-w-[180px]"
+        />
+        <Boton icono="add" cargando={guardando} disabled={nombre.trim().length < 3} onClick={crear}>
+          Crear tipo
+        </Boton>
+        {falla && <span className="w-full text-xs text-peligro-texto">{falla}</span>}
+      </div>
+    )}
+    </>
   );
 }
 
@@ -279,7 +350,7 @@ const deEspacio = (e) => ({
   estado: e.estado ?? 'DISPONIBLE',
 });
 
-function FormularioEspacio({ abierto, modo, espacio, catalogo, catalogoListo, vigentes, servidor, version, onCerrar, onGuardado }) {
+function FormularioEspacio({ abierto, modo, espacio, catalogo, catalogoListo, vigentes, servidor, version, tipos, onNuevoTipo, onCerrar, onGuardado }) {
   const { sesion } = useAuth();
   const [form, setForm] = useState(VACIO);
   const [foto, setFoto] = useState(SIN_CAMBIO_FOTO);
@@ -528,13 +599,15 @@ function FormularioEspacio({ abierto, modo, espacio, catalogo, catalogoListo, vi
               <SelectorTipo
                 valor={form.tipo}
                 error={errores.tipo}
+                tipos={tipos}
+                onNuevoTipo={onNuevoTipo}
                 onChange={(t) => {
                   // Aula o laboratorio: se pasa a techado (y se avisa si estaba al aire libre).
                   // Cancha o auditorio: se propone lo comun solo si la persona aun no lo ha decidido.
                   let aire = form.aireLibre;
                   let nota = null;
                   if (SIEMPRE_TECHADO[t]) {
-                    if (aire) nota = `Se cambió a techado porque elegiste ${tipoEspacio(t).toLowerCase()}.`;
+                    if (aire) nota = `Se cambió a techado porque elegiste ${nombreTipo(t).toLowerCase()}.`;
                     aire = false;
                   } else if (!aireElegido) aire = AIRE_LIBRE_COMUN[t];
                   setForm((f) => ({ ...f, tipo: t, aireLibre: aire }));
@@ -708,7 +781,7 @@ function DetalleEspacio({ espacio, esAdmin, servidor, version, onCerrar, onEdita
                 <dt className="etiqueta text-texto-2">Tipo</dt>
                 <dd className="flex items-center gap-2 text-texto">
                   <Icono nombre={iconoEspacio(espacio.tipo)} className="text-[18px] text-marino" />
-                  {tipoEspacio(espacio.tipo) || '—'}
+                  {nombreTipo(espacio.tipo) || '—'}
                 </dd>
                 <dt className="etiqueta text-texto-2">Capacidad</dt>
                 <dd className="text-texto tabular">{capacidadTexto(espacio.capacidad)}</dd>
@@ -771,6 +844,138 @@ function DetalleEspacio({ espacio, esAdmin, servidor, version, onCerrar, onEdita
   );
 }
 
+// ---------- Tipos de espacio (solo ADMINISTRADOR): crear, renombrar, dar de baja y reactivar ----------
+// (30 nov 2026) CRUD pequeno dentro de la vista de Espacios; los tipos viven en ms-espacios (/api/v1/tipos-espacio)
+// Mensajes del servicio de tipos, claros y con acentos (DISENO.md, "Textos")
+function mensajeTipo(err, nombre = '') {
+  const m = err?.message ?? '';
+  if (err?.status === 409 && /lo usa/i.test(m)) return 'No se puede dar de baja: hay espacios activos con este tipo. Cámbiales el tipo primero.';
+  if (err?.status === 409 && /dado de baja/i.test(m)) return `Ya existe un tipo inactivo llamado "${corto(nombre, 40)}". Reactívalo desde la lista.`;
+  if (err?.status === 409) return `Ya existe un tipo llamado "${corto(nombre, 40)}". Usa otro nombre.`;
+  if (err?.status === 403) return 'Solo un administrador puede modificar los tipos de espacio.';
+  if (err?.status === 404) return 'El tipo ya no existe o fue dado de baja. Actualiza la lista.';
+  if (err?.status === 400 && /solo admite/i.test(m)) return 'El nombre solo puede tener letras, números y espacios.';
+  if (err?.status === 400 && /al menos/i.test(m)) return 'El nombre debe tener al menos 3 caracteres.';
+  if (err?.status === 400) return 'Revisa el nombre y la descripción.';
+  return 'No se pudo guardar. Inténtalo de nuevo.';
+}
+
+function GestorTipos({ abierto, tipos, cargando, falla, onReintentar, onCerrar, onCambio }) {
+  const { sesion } = useAuth();
+  const [nuevo, setNuevo] = useState({ nombre: '', descripcion: '' });
+  const [editando, setEditando] = useState(null); // { id, nombre, descripcion }
+  const [trabajando, setTrabajando] = useState(null); // id (o 'nuevo') de lo que se esta guardando
+  const [error, setError] = useState(null);
+
+  async function hacer(id, accion, exito, nombre) {
+    setTrabajando(id);
+    setError(null);
+    try {
+      await accion();
+      onCambio(exito);
+      return true;
+    } catch (err) {
+      setError(mensajeTipo(err, nombre));
+      return false;
+    } finally {
+      setTrabajando(null);
+    }
+  }
+
+  async function crear() {
+    const nombre = nuevo.nombre.trim();
+    if (await hacer('nuevo', () => crearTipoEspacio({ nombre, descripcion: nuevo.descripcion.trim() }, sesion.token), `Tipo registrado: ${nombre}`, nombre))
+      setNuevo({ nombre: '', descripcion: '' });
+  }
+
+  async function guardar() {
+    const { id, nombre, descripcion } = editando;
+    if (await hacer(id, () => actualizarTipoEspacio(id, { nombre: nombre.trim(), descripcion: descripcion.trim() }, sesion.token), `Tipo actualizado: ${nombre.trim()}`, nombre.trim()))
+      setEditando(null);
+  }
+
+  return (
+    <Panel abierto={abierto} onCerrar={onCerrar} titulo="Tipos de espacio" subtitulo="Aula, auditorio, explanada... Los espacios eligen uno de estos tipos.">
+      <div className="grid gap-4">
+        <div className="grid gap-2 rounded-lg border border-borde p-3">
+          <span className="text-sm font-medium text-texto">Nuevo tipo</span>
+          <Entrada icono="category" placeholder="Nombre, ej. Explanada" value={nuevo.nombre} maxLength={50} onChange={(e) => setNuevo((n) => ({ ...n, nombre: e.target.value }))} />
+          <Entrada icono="notes" placeholder="Descripción (opcional)" value={nuevo.descripcion} maxLength={150} onChange={(e) => setNuevo((n) => ({ ...n, descripcion: e.target.value }))} />
+          <div>
+            <Boton icono="add" cargando={trabajando === 'nuevo'} disabled={nuevo.nombre.trim().length < 3} onClick={crear}>
+              Registrar tipo
+            </Boton>
+          </div>
+        </div>
+
+        {error && <Aviso tipo="error">{error}</Aviso>}
+
+        {falla && !tipos ? (
+          <ErrorServicio servicio="El servicio de espacios" mensaje="No se pudieron cargar los tipos de espacio." onReintentar={onReintentar} />
+        ) : cargando && !tipos ? (
+          <Esqueleto className="h-40" />
+        ) : !tipos?.length ? (
+          <Vacio icono="category" titulo="Aún no hay tipos de espacio">Registra el primero con el formulario de arriba.</Vacio>
+        ) : (
+          <ul className="grid gap-2">
+            {(tipos ?? []).map((t) => (
+              <li key={t.id} className={`rounded-lg border border-borde p-3 ${t.estatus === 0 ? 'opacity-60' : ''}`}>
+                {editando?.id === t.id ? (
+                  <div className="grid gap-2">
+                    <Entrada value={editando.nombre} maxLength={50} onChange={(e) => setEditando((x) => ({ ...x, nombre: e.target.value }))} />
+                    <Entrada placeholder="Descripción (opcional)" value={editando.descripcion} maxLength={150} onChange={(e) => setEditando((x) => ({ ...x, descripcion: e.target.value }))} />
+                    <div className="flex gap-2">
+                      <Boton tamano="sm" icono="save" cargando={trabajando === t.id} disabled={editando.nombre.trim().length < 3} onClick={guardar}>
+                        Guardar
+                      </Boton>
+                      <Boton tamano="sm" variante="fantasma" onClick={() => setEditando(null)}>
+                        Cancelar
+                      </Boton>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <Icono nombre={iconoEspacio(t.clave)} className="text-[20px] text-marino" />
+                    {/* min-w: en celular el texto conserva su ancho y los botones bajan a otra linea */}
+                    <div className="min-w-[12rem] flex-1">
+                      <p className="text-sm font-medium text-texto">
+                        {t.nombre} {t.estatus === 0 && <Insignia>Inactivo</Insignia>}
+                      </p>
+                      <p className="text-xs text-texto-2">
+                        {t.descripcion || 'Sin descripción'} · {t.espacios === 1 ? '1 espacio' : `${t.espacios ?? 0} espacios`}
+                      </p>
+                    </div>
+                    <div className="ml-auto flex items-center gap-1">
+                    {t.estatus === 0 ? (
+                      <Boton tamano="sm" variante="secundario" icono="restore" cargando={trabajando === t.id}
+                        onClick={() => hacer(t.id, () => crearTipoEspacio({ nombre: t.nombre, descripcion: t.descripcion ?? '' }, sesion.token), `Tipo reactivado: ${t.nombre}`, t.nombre)}>
+                        Reactivar
+                      </Boton>
+                    ) : (
+                      <>
+                        <Boton tamano="sm" variante="fantasma" icono="edit" onClick={() => setEditando({ id: t.id, nombre: t.nombre, descripcion: t.descripcion ?? '' })}>
+                          Editar
+                        </Boton>
+                        <Globo texto={t.espacios > 0 ? 'Primero cambia el tipo de los espacios que lo usan' : ''} className={t.espacios > 0 ? '' : 'contents'}>
+                          <Boton tamano="sm" variante="fantasma" icono="delete" cargando={trabajando === t.id} disabled={t.espacios > 0}
+                            onClick={() => hacer(t.id, () => eliminarTipoEspacio(t.id, sesion.token), `Tipo dado de baja: ${t.nombre}`, t.nombre)}>
+                            Dar de baja
+                          </Boton>
+                        </Globo>
+                      </>
+                    )}
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 // ---------- Pagina ----------
 export default function Espacios() {
   const { sesion } = useAuth();
@@ -805,6 +1010,24 @@ export default function Espacios() {
 
   // Direccion de ms-espacios para armar la URL de las fotos (la foto es publica)
   const servidor = useDatos(() => servidorEspacios(), []).datos;
+
+  // (30 nov 2026) Tipos de espacio desde ms-espacios (el ADMINISTRADOR tambien ve los dados de baja)
+  const [gestorTipos, setGestorTipos] = useState(false);
+  const tiposDatos = useDatos(() => listarTiposEspacio(esAdmin, sesion.token), [esAdmin, sesion.token]);
+  const listaTipos = tiposDatos.datos;
+  NOMBRES_TIPO = Object.fromEntries((listaTipos ?? []).map((t) => [t.clave, t.nombre]));
+  // Claves de los tipos activos; si el servicio aun no tiene tipos, los 4 de siempre
+  const clavesTipo = useMemo(
+    () => (listaTipos ? listaTipos.filter((t) => t.estatus !== 0).map((t) => t.clave) : TIPOS_BASE),
+    [listaTipos],
+  );
+  // "Nuevo tipo" desde el formulario del espacio: lo crea y recarga la lista
+  async function nuevoTipo(nombre) {
+    const creado = await crearTipoEspacio({ nombre }, sesion.token);
+    tiposDatos.recargar();
+    avisar('exito', `Tipo registrado: ${creado.nombre}`);
+    return creado;
+  }
   // Para "Inactivos" y "Todos" se piden todos al servicio (?todas=true) y aqui se filtran
   const todas = esAdmin && estado !== 'activos';
   const datos = useDatos(() => (busqueda ? buscarEspacios(busqueda, todas, sesion.token) : listarEspacios(todas, sesion.token)), [busqueda, todas, sesion.token]);
@@ -859,6 +1082,7 @@ export default function Espacios() {
     datos.recargar();
     catalogo.recargar();
     eventos.recargar();
+    tiposDatos.recargar(); // cuantos espacios usa cada tipo
   }
 
   // Botones del ADMINISTRADOR (los mismos en la tarjeta y en la fila de la tabla)
@@ -910,7 +1134,7 @@ export default function Espacios() {
   }
 
   const vigentesBaja = baja ? (vigentes?.get(baja.id)?.length ?? 0) : 0;
-  const nombreFiltro = tipo ? `de tipo ${tipoEspacio(tipo).toLowerCase()}` : '';
+  const nombreFiltro = tipo ? `de tipo ${nombreTipo(tipo).toLowerCase()}` : '';
 
   return (
     <>
@@ -923,6 +1147,11 @@ export default function Espacios() {
         }
       >
         {mensaje && <AvisoTemporal key={mensaje.id} mensaje={mensaje} onCerrar={cerrarMensaje} />}
+        {esAdmin && (
+          <Boton variante="secundario" icono="category" onClick={() => setGestorTipos(true)}>
+            Tipos de espacio
+          </Boton>
+        )}
         {esAdmin && (
           <Boton icono="add" onClick={() => abrirFormulario('nueva')} cargando={!catalogoListo}>
             Nuevo espacio
@@ -946,7 +1175,7 @@ export default function Espacios() {
               )
             }
           />
-          <MenuDesplegable valor={tipo} onChange={setTipo} opciones={FILTRO_TIPOS} etiqueta="Tipo" icono="filter_list" />
+          <MenuDesplegable valor={tipo} onChange={setTipo} opciones={filtroTipos(clavesTipo)} etiqueta="Tipo" icono="filter_list" />
           <MenuDesplegable valor={orden} onChange={setOrden} opciones={ORDENES} etiqueta="Ordenar" />
           {esAdmin && (
             <Segmentado
@@ -1002,7 +1231,7 @@ export default function Espacios() {
                         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-texto-2">
                           <span className="flex items-center gap-1">
                             <Icono nombre={iconoEspacio(e.tipo)} className="text-[14px]" />
-                            {tipoEspacio(e.tipo) || '—'}
+                            {nombreTipo(e.tipo) || '—'}
                           </span>
                           <span className="flex items-center gap-1">
                             <Icono nombre={e.esAlAireLibre ? 'wb_sunny' : 'roofing'} className="text-[14px]" />
@@ -1062,7 +1291,7 @@ export default function Espacios() {
                         <td className="px-3 py-2 text-sm text-texto">
                           <span className="flex min-w-0 items-center gap-2">
                             <Icono nombre={iconoEspacio(e.tipo)} className="text-[18px] text-texto-2" />
-                            <span className="truncate">{tipoEspacio(e.tipo) || '—'}</span>
+                            <span className="truncate">{nombreTipo(e.tipo) || '—'}</span>
                             {e.esAlAireLibre && (
                               <Globo texto="Al aire libre">
                                 <Icono nombre="wb_sunny" className="text-[16px] text-aviso-texto" />
@@ -1120,6 +1349,8 @@ export default function Espacios() {
         vigentes={vigentes}
         servidor={servidor}
         version={version}
+        tipos={clavesTipo}
+        onNuevoTipo={esAdmin ? nuevoTipo : null}
         onCerrar={() => setFormulario(null)}
         onGuardado={(e, accion, avisoFoto) => {
           setFormulario(null);
@@ -1138,6 +1369,19 @@ export default function Espacios() {
         onBaja={(e) => {
           setDetalle(null);
           setBaja(e);
+        }}
+      />
+
+      <GestorTipos
+        abierto={gestorTipos}
+        tipos={listaTipos}
+        cargando={tiposDatos.cargando}
+        falla={tiposDatos.error}
+        onReintentar={tiposDatos.recargar}
+        onCerrar={() => setGestorTipos(false)}
+        onCambio={(texto) => {
+          avisar('exito', texto);
+          tiposDatos.recargar();
         }}
       />
 

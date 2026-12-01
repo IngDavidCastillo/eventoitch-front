@@ -25,6 +25,9 @@ const Eventos = lazy(() => import('./pages/Eventos'));
 const MisInscripciones = lazy(() => import('./pages/MisInscripciones'));
 const Inscritos = lazy(() => import('./pages/Inscritos'));
 const PaseLista = lazy(() => import('./pages/PaseLista'));
+const Constancias = lazy(() => import('./pages/Constancias'));
+const Notificaciones = lazy(() => import('./pages/Notificaciones'));
+const Reportes = lazy(() => import('./pages/Reportes'));
 const NoEncontrado = lazy(() => import('./pages/NoEncontrado'));
 
 const privada = (pagina, roles) => (
@@ -54,6 +57,9 @@ export default function App() {
         <Route path="/inscripciones" element={privada(<MisInscripciones />, ['ESTUDIANTE', 'DOCENTE', 'INVITADO'])} />
         <Route path="/inscritos" element={privada(<Inscritos />, ['ORGANIZADOR', 'ADMINISTRADOR'])} />
         <Route path="/pase-lista" element={privada(<PaseLista />, ['ORGANIZADOR', 'ADMINISTRADOR'])} />
+        <Route path="/constancias" element={privada(<Constancias />)} />
+        <Route path="/notificaciones" element={privada(<Notificaciones />)} />
+        <Route path="/reportes" element={privada(<Reportes />, ['ADMINISTRADOR', 'ORGANIZADOR'])} />
         <Route path="*" element={<NoEncontrado />} />
       </Routes>
       </Suspense>
