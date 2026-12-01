@@ -60,6 +60,8 @@ const notificaciones = (ruta = '') => base('MS-NOTIFICACIONES', `/api/v1/notific
 
 export const notificacionesDeUsuario = async (usuarioId, token) => pedir(await notificaciones(`/usuario/${usuarioId}`), { token });
 export const marcarLeida = async (id, token) => pedir(await notificaciones(`/${id}/leer`), { metodo: 'PATCH', token });
+// La pantalla de Notificaciones lanza este aviso (con el numero de no leidas) para que la campanita se actualice al instante.
+export const AVISO_NOTIFICACIONES = 'notificaciones-cambiaron';
 
 // ---------- ms-reportes ----------
 const reportes = (ruta = '') => base('MS-REPORTES', `/api/v1/reportes${ruta}`);
