@@ -1,14 +1,23 @@
 // Notificaciones del usuario (ms-notificaciones): las mas recientes primero, filtro de no leidas
-// y "marcar como leida" (una o todas).
-import { useMemo, useState } from 'react';
+// y "marcar como leida" (una con clic en el recuadro o en la palomita, o todas).
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
-import { marcarLeida, notificacionesDeUsuario } from '../api/misServicios';
+import { AVISO_NOTIFICACIONES, marcarLeida, notificacionesDeUsuario } from '../api/misServicios';
 import { haceCuanto } from '../utils/fechas';
 import Icono from '../components/Icono';
 import { AvisoTemporal, Boton, ErrorServicio, EsqueletoTabla, Pestanas, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 
 const ICONOS = { INSCRIPCION: 'how_to_reg', EMAIL: 'mail', SISTEMA: 'info' };
+
+// Algunos avisos (los de seguridad) llegan en HTML: <p>, <br> y acentos como &#243;.
+// Se pasan a texto normal; nunca se mete el HTML tal cual a la pagina.
+function aTexto(mensaje) {
+  if (!mensaje || !/[<&]/.test(mensaje)) return mensaje ?? '';
+  const html = mensaje.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*/gi, '\n\n');
+  const texto = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
+  return texto.replace(/\n{3,}/g, '\n\n').trim();
+}
 
 export default function Notificaciones() {
   const { sesion } = useAuth();
@@ -21,6 +30,11 @@ export default function Notificaciones() {
   const lista = useMemo(() => (datos.datos ?? []).map((n) => (leidas.has(n.id) ? { ...n, leido: true } : n)), [datos.datos, leidas]);
   const sinLeer = lista.filter((n) => !n.leido);
   const visibles = filtro === 'sinLeer' ? sinLeer : lista;
+
+  // La campanita de la barra se entera al instante de cuantas quedan sin leer
+  useEffect(() => {
+    if (datos.datos) window.dispatchEvent(new CustomEvent(AVISO_NOTIFICACIONES, { detail: sinLeer.length }));
+  }, [datos.datos, sinLeer.length]);
 
   async function leer(ids) {
     setTrabajando(true);
@@ -68,25 +82,51 @@ export default function Notificaciones() {
         ) : (
           <ul className="escalonado divide-y divide-borde-suave">
             {visibles.map((n) => (
-              <li key={n.id} className={`flex gap-4 px-5 py-4 ${n.leido ? '' : 'bg-marino-tinte/40'}`}>
-                <span className={`size-10 shrink-0 rounded-lg grid place-items-center ${n.leido ? 'bg-borde-suave text-texto-2' : 'bg-marino-tinte text-marino'}`}>
+              <li
+                key={n.id}
+                {...(!n.leido && {
+                  role: 'button',
+                  tabIndex: 0,
+                  title: 'Clic para marcar como leída',
+                  onClick: () => !trabajando && leer([n.id]),
+                  onKeyDown: (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      if (!trabajando) leer([n.id]);
+                    }
+                  },
+                })}
+                className={`flex gap-4 px-5 py-4 border-l-4 transition-colors ${
+                  n.leido ? 'border-transparent' : 'border-marino bg-marino-tinte cursor-pointer hover:bg-marino-tinte/70 focus-visible:outline-2 focus-visible:outline-marino'
+                }`}
+              >
+                <span className={`size-10 shrink-0 rounded-lg grid place-items-center ${n.leido ? 'bg-borde-suave text-texto-2' : 'bg-marino text-white'}`}>
                   <Icono nombre={ICONOS[n.tipoNotificacion] ?? 'notifications'} className="text-[20px]" />
                 </span>
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className={`text-sm text-texto ${n.leido ? 'font-medium' : 'font-semibold'}`}>{n.titulo}</p>
-                    <p className="text-xs text-texto-2 whitespace-nowrap">{haceCuanto(n.fechaEnvio)}</p>
+                    <p className={`text-sm ${n.leido ? 'font-medium text-texto-2' : 'font-bold text-texto'}`}>{n.titulo}</p>
+                    <p className={`flex items-center gap-1.5 text-xs whitespace-nowrap ${n.leido ? 'text-tenue' : 'text-texto font-semibold'}`}>
+                      {!n.leido && <span className="size-2 rounded-full bg-info" aria-label="Sin leer" />}
+                      {haceCuanto(n.fechaEnvio)}
+                    </p>
                   </div>
-                  <p className="text-sm text-texto-2 mt-1 whitespace-pre-line break-words">{n.mensaje}</p>
+                  <p className={`text-sm mt-1 whitespace-pre-line break-words ${n.leido ? 'text-tenue' : 'text-texto-2'}`}>{aTexto(n.mensaje)}</p>
                 </div>
                 {!n.leido && (
                   <button
-                    onClick={() => leer([n.id])}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      leer([n.id]);
+                    }}
                     disabled={trabajando}
                     title="Marcar como leída"
-                    className="self-start size-8 grid place-items-center rounded-md text-texto-2 hover:bg-borde-suave hover:text-marino"
+                    aria-label="Marcar como leída"
+                    className="self-start shrink-0 h-8 px-2 flex items-center gap-1 rounded-md border border-borde bg-superficie text-xs font-semibold text-texto-2 hover:text-marino hover:border-marino"
                   >
                     <Icono nombre="done" className="text-[18px]" />
+                    <span className="hidden md:inline">Marcar como leída</span>
                   </button>
                 )}
               </li>
