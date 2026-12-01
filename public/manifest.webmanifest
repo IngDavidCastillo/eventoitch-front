@@ -1,0 +1,17 @@
+{
+  "name": "EventoITCH",
+  "short_name": "EventoITCH",
+  "description": "Reservas, eventos y pase de lista del ITCH",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b396a",
+  "theme_color": "#1b396a",
+  "icons": [
+    { "src": "/pwa/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
