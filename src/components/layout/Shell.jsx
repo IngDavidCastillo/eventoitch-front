@@ -24,9 +24,12 @@ const MENU = [
   { a: '/usuarios', texto: 'Usuarios', icono: 'group', roles: ['ADMINISTRADOR'] },
   { a: '/categorias', texto: 'Categorías', icono: 'sell', roles: ['ADMINISTRADOR', 'ORGANIZADOR'] },
   { a: '/espacios', texto: 'Espacios', icono: 'location_city', roles: ['ADMINISTRADOR', 'ORGANIZADOR'] },
+  { a: '/constancias', texto: 'Constancias', icono: 'workspace_premium' },
+  { a: '/notificaciones', texto: 'Notificaciones', icono: 'notifications' },
+  { a: '/reportes', texto: 'Reportes', icono: 'bar_chart', roles: ['ADMINISTRADOR', 'ORGANIZADOR'] },
 ];
 
-const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios' };
+const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/constancias': 'Constancias', '/notificaciones': 'Notificaciones', '/reportes': 'Reportes' };
 
 function MenuLateral({ onNueva }) {
   const { sesion, cerrarSesion } = useAuth();

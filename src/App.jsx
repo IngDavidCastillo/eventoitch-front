@@ -19,6 +19,9 @@ const Usuarios = lazy(() => import('./pages/Usuarios'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const Categorias = lazy(() => import('./pages/Categorias'));
 const Espacios = lazy(() => import('./pages/Espacios'));
+const Constancias = lazy(() => import('./pages/Constancias'));
+const Notificaciones = lazy(() => import('./pages/Notificaciones'));
+const Reportes = lazy(() => import('./pages/Reportes'));
 const NoEncontrado = lazy(() => import('./pages/NoEncontrado'));
 
 const privada = (pagina, roles) => (
@@ -44,6 +47,9 @@ export default function App() {
         <Route path="/perfil" element={privada(<Perfil />)} />
         <Route path="/categorias" element={privada(<Categorias />, ['ADMINISTRADOR', 'ORGANIZADOR'])} />
         <Route path="/espacios" element={privada(<Espacios />, ['ADMINISTRADOR', 'ORGANIZADOR'])} />
+        <Route path="/constancias" element={privada(<Constancias />)} />
+        <Route path="/notificaciones" element={privada(<Notificaciones />)} />
+        <Route path="/reportes" element={privada(<Reportes />, ['ADMINISTRADOR', 'ORGANIZADOR'])} />
         <Route path="*" element={<NoEncontrado />} />
       </Routes>
       </Suspense>

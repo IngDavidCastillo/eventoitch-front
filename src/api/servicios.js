@@ -18,7 +18,10 @@ const CONOCIDOS = [
   { id: 'MS-ESPACIOS', nombre: 'Espacios', de: 'Roberta', url: ESPACIOS_URL },
   { id: 'MS-EVENTOS', nombre: 'Eventos', de: 'Roberta', url: EVENTOS_URL },
   { id: 'MS-CATEGORIAS', nombre: 'Categorías', de: 'Roberta', url: CATEGORIAS_URL },
-  { id: 'MS-NOTIFICACIONES', nombre: 'Notificaciones', de: 'Compañera', url: '' },
+  { id: 'MS-NOTIFICACIONES', nombre: 'Notificaciones', de: 'Jashia', url: import.meta.env.VITE_NOTIFICACIONES_URL ?? '' },
+  { id: 'MS-CONSTANCIA', nombre: 'Constancias', de: 'Jashia', url: import.meta.env.VITE_CONSTANCIA_URL ?? '' },
+  { id: 'MS-REPORTES', nombre: 'Reportes', de: 'Jashia', url: import.meta.env.VITE_REPORTES_URL ?? '' },
+  { id: 'MS-CLIMA', nombre: 'Clima', de: 'Jashia', url: import.meta.env.VITE_CLIMA_URL ?? '' },
 ];
 
 let estado = { servicios: [], eureka: 'cargando', revisado: null, general: 'cargando' };
