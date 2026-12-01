@@ -59,6 +59,12 @@ const ESTADOS = {
   MANTENIDO: ['info', 'Mantenido'],
   REPROGRAMADO: ['aviso', 'Reprogramado'],
   CAMBIO_UBICACION: ['aviso', 'Cambio de ubicación'],
+  // ms-inscripciones: inscripciones y solicitudes de invitados y docentes
+  INSCRITO: ['exito', 'Inscrito'],
+  EN_LISTA_ESPERA: ['aviso', 'En lista de espera'],
+  PENDIENTE: ['aviso', 'Pendiente'],
+  ACEPTADO: ['exito', 'Aceptada'],
+  DENEGADO: ['peligro', 'Denegada'],
 };
 
 export function Insignia({ tono = 'neutro', punto = false, children, className = '' }) {
@@ -464,8 +470,13 @@ export function Globo({ texto, children, className = '', lado = 'arriba' }) {
 }
 
 // ---------- Formularios: ayuda, contador, sección y área de texto ----------
-// Línea de ayuda con ícono (para el `ayuda` de Campo): tono 'info' o 'aviso'
-const TONOS_AYUDA = { info: ['info', 'text-info-texto'], aviso: ['warning', 'text-aviso-texto'] };
+// Línea de ayuda con ícono (para el `ayuda` de Campo): tono 'info', 'aviso', 'exito' o 'peligro'
+const TONOS_AYUDA = {
+  info: ['info', 'text-info-texto'],
+  aviso: ['warning', 'text-aviso-texto'],
+  exito: ['check_circle', 'text-exito-texto'],
+  peligro: ['error', 'text-peligro-texto'],
+};
 export function LineaAyuda({ tono = 'info', children }) {
   const [icono, color] = TONOS_AYUDA[tono];
   return (

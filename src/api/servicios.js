@@ -3,7 +3,7 @@
 // para confirmar que de verdad responde. Asi un servicio apagado se pone en rojo en segundos,
 // sin esperar los 90 s que tarda Eureka en darlo de baja.
 import { useSyncExternalStore } from 'react';
-import { AGENDA_URL, AUTH_URL, CATEGORIAS_URL, ESPACIOS_URL, EVENTOS_URL, USUARIOS_URL } from './cliente';
+import { AGENDA_URL, ASISTENCIA_URL, AUTH_URL, CATEGORIAS_URL, ESPACIOS_URL, EVENTOS_URL, INSCRIPCIONES_URL, QR_URL, USUARIOS_URL } from './cliente';
 
 const CADA_MS = 3000; // cada cuanto se revisa
 const ESPERA_MS = 5000; // cuanto se espera a que un servicio conteste (el Wi-Fi de la escuela a veces tarda 2 s)
@@ -18,6 +18,9 @@ const CONOCIDOS = [
   { id: 'MS-ESPACIOS', nombre: 'Espacios', de: 'Roberta', url: ESPACIOS_URL },
   { id: 'MS-EVENTOS', nombre: 'Eventos', de: 'Roberta', url: EVENTOS_URL },
   { id: 'MS-CATEGORIAS', nombre: 'Categorías', de: 'Roberta', url: CATEGORIAS_URL },
+  { id: 'MS-INSCRIPCIONES', nombre: 'Inscripciones', de: 'Equipo', url: INSCRIPCIONES_URL },
+  { id: 'MS-QR', nombre: 'Códigos QR', de: 'Equipo', url: QR_URL },
+  { id: 'MS-ASISTENCIA', nombre: 'Asistencia', de: 'Equipo', url: ASISTENCIA_URL },
   { id: 'MS-NOTIFICACIONES', nombre: 'Notificaciones', de: 'Jashia', url: import.meta.env.VITE_NOTIFICACIONES_URL ?? '' },
   { id: 'MS-CONSTANCIA', nombre: 'Constancias', de: 'Jashia', url: import.meta.env.VITE_CONSTANCIA_URL ?? '' },
   { id: 'MS-REPORTES', nombre: 'Reportes', de: 'Jashia', url: import.meta.env.VITE_REPORTES_URL ?? '' },
