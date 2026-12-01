@@ -16,6 +16,38 @@ import { folioInscripcion, mensajeInscripcion } from '../utils/inscripciones';
 const CADA_MS = 250; // cada cuanto se busca un QR en la imagen
 const REPETIDO_MS = 5000; // el mismo codigo no se manda otra vez en este tiempo
 
+// Bip al leer un pase: agudo si entro, dos graves si hubo error. Asi nadie tiene que ver la pantalla.
+let audio = null;
+// En el celular el sonido solo se permite despues de un toque: se prepara al dar "Encender camara"
+function desbloquearAudio() {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch {
+    // sin audio
+  }
+}
+function bip(exito) {
+  try {
+    desbloquearAudio();
+    const tonos = exito ? [[1046, 0]] : [[330, 0], [330, 0.22]];
+    tonos.forEach(([frecuencia, inicio]) => {
+      const osc = audio.createOscillator();
+      const vol = audio.createGain();
+      const t = audio.currentTime + inicio;
+      osc.type = 'sine';
+      osc.frequency.value = frecuencia;
+      vol.gain.setValueAtTime(0.25, t);
+      vol.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(vol).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  } catch {
+    // sin audio (navegador viejo o silenciado): queda la vibracion
+  }
+}
+
 // Busca un QR en el cuadro actual del video
 async function crearLector() {
   if ('BarcodeDetector' in window) {
@@ -177,9 +209,11 @@ export default function PaseLista() {
         const qr = await verificarQr(codigo, sesion.token);
         r = { tipo: 'exito', qr, ...(await detalles(qr, sesion.token)) };
         navigator.vibrate?.(80);
+        bip(true);
       } catch (err) {
         r = { tipo: 'error', texto: mensajeInscripcion(err, 'el servicio de códigos QR') };
         navigator.vibrate?.([60, 60, 60]);
+        bip(false);
       }
       r = { ...r, id: Date.now(), hora: new Date() };
       setUltimo(r);
@@ -211,7 +245,10 @@ export default function PaseLista() {
   return (
     <>
       <TituloPagina titulo="Pase de lista" subtitulo="Escanea el pase QR de cada inscrito para registrar su entrada de hoy.">
-        <Boton variante={camara ? 'secundario' : 'primario'} icono={camara ? 'videocam_off' : 'qr_code_scanner'} onClick={() => setCamara((c) => !c)}>
+        <Boton variante={camara ? 'secundario' : 'primario'} icono={camara ? 'videocam_off' : 'qr_code_scanner'} onClick={() => {
+            desbloquearAudio();
+            setCamara((c) => !c);
+          }}>
           {camara ? 'Apagar cámara' : 'Encender cámara'}
         </Boton>
       </TituloPagina>
