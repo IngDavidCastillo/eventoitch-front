@@ -672,8 +672,8 @@ function FormularioEspacio({ abierto, modo, espacio, catalogo, catalogoListo, vi
                         : bloqueadoAire
                           ? `No aplica: ${SIEMPRE_TECHADO[form.tipo]} son espacios techados.`
                           : form.aireLibre
-                            ? 'El clima puede afectar sus eventos.'
-                            : 'Espacio techado: el clima no afecta sus eventos.'}
+                            ? 'Sus eventos están más expuestos al clima.'
+                            : 'Techado: sus eventos también pueden quedar en riesgo por el clima.'}
                     </span>
                   </span>
                 </span>
