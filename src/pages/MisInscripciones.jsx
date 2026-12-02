@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import { listarEventos } from '../api/eventos';
-import { cancelarInscripcion, inscribirme, misInscripciones, misSolicitudes, solicitarInscripcion } from '../api/inscripciones';
+import { cancelarInscripcion, cancelarSolicitud, inscribirme, misInscripciones, misSolicitudes, solicitarInscripcion } from '../api/inscripciones';
 import { misAsistencias } from '../api/asistencia';
 import { generarQr } from '../api/qr';
 import Icono from '../components/Icono';
@@ -200,6 +200,7 @@ export default function MisInscripciones() {
   const [trabajando, setTrabajando] = useState(null); // id del evento que se esta inscribiendo
   const [cancelar, setCancelar] = useState(null);
   const [cancelando, setCancelando] = useState(false);
+  const [retirar, setRetirar] = useState(null); // solicitud pendiente que se va a cancelar
   const [qr, setQr] = useState(null);
 
   const eventoDe = (id) => d?.eventos?.find((e) => e.id === id);
@@ -248,6 +249,20 @@ export default function MisInscripciones() {
     } finally {
       setCancelando(false);
       setCancelar(null);
+    }
+  }
+
+  async function confirmarRetiro() {
+    setCancelando(true);
+    try {
+      await cancelarSolicitud(retirar.id, sesion.token);
+      avisar('exito', `Cancelaste tu solicitud para ${eventoDe(retirar.eventoId)?.titulo ?? `el evento #${retirar.eventoId}`}.`);
+      datos.recargar();
+    } catch (err) {
+      avisar('error', mensajeInscripcion(err, 'el servicio de inscripciones'));
+    } finally {
+      setCancelando(false);
+      setRetirar(null);
     }
   }
 
@@ -338,9 +353,16 @@ export default function MisInscripciones() {
                     Enviada el {fechaHora(s.fechaSolicitud)}
                     {s.fechaResolucion && ` · Revisada el ${fechaHora(s.fechaResolucion)}`}
                   </p>
-                  {s.motivo && <p className="text-sm text-texto mt-2 rounded-lg bg-lienzo border border-borde-suave px-3 py-2">“{s.motivo}”</p>}
+                  {s.motivo && s.estado !== 'CANCELADO' && <p className="text-sm text-texto mt-2 rounded-lg bg-lienzo border border-borde-suave px-3 py-2">“{s.motivo}”</p>}
                 </div>
-                <Estado valor={s.estado} />
+                <div className="flex flex-col items-end gap-3">
+                  <Estado valor={s.estado} />
+                  {s.estado === 'PENDIENTE' && (
+                    <Boton variante="peligro" tamano="sm" icono="cancel_schedule_send" onClick={() => setRetirar(s)}>
+                      Cancelar solicitud
+                    </Boton>
+                  )}
+                </div>
               </Tarjeta>
             ))}
           </div>
@@ -409,6 +431,19 @@ export default function MisInscripciones() {
         textoCancelar="Conservarla"
       >
         Tu lugar pasa a la siguiente persona de la lista de espera. Puedes volver a inscribirte si todavía hay cupo.
+      </Confirmar>
+
+      <Confirmar
+        abierto={!!retirar}
+        onCerrar={() => setRetirar(null)}
+        onConfirmar={confirmarRetiro}
+        cargando={cancelando}
+        icono="cancel_schedule_send"
+        titulo={`¿Cancelar tu solicitud para ${retirar ? (eventoDe(retirar.eventoId)?.titulo ?? `el evento #${retirar.eventoId}`) : ''}?`}
+        textoConfirmar="Cancelar solicitud"
+        textoCancelar="Conservarla"
+      >
+        El organizador ya no la verá. Si cambias de opinión, puedes volver a enviarla mientras el evento siga abierto.
       </Confirmar>
     </>
   );
