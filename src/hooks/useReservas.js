@@ -1,8 +1,9 @@
-// ms-agenda no tiene "todas las reservas", asi que las juntamos:
+// Reservas de un rango: ms-agenda las da en UNA peticion (GET /reservas?desde=&hasta=).
+// Si la agenda de la nube todavia no tiene esa ruta (404/405), se usa el metodo viejo:
 // 1) por cada espacio y cada dia del rango, GET /reservas/espacio/{id}?fecha= (solo las RESERVADA)
 // 2) por cada evento encontrado, GET /reservas/evento/{id} para tener tambien las LIBERADA.
 import { useAuth } from '../context/AuthContext';
-import { ocupacionDelDia, reservasDelEvento } from '../api/agenda';
+import { ocupacionDelDia, reservasDelEvento, reservasDelRangoApi } from '../api/agenda';
 import { listarEspacios, listarEventos } from '../api/catalogos';
 import { diasEntre } from '../utils/fechas';
 import useDatos from './useDatos';
@@ -27,10 +28,20 @@ export async function reservasPorEvento(eventoIds, token) {
   return listas.flat();
 }
 
+const ordenar = (lista) => lista.sort((a, b) => (a.fecha + a.horaInicio).localeCompare(b.fecha + b.horaInicio));
+
 export default function useReservas(desde, hasta, { conLiberadas = false } = {}) {
   const { sesion } = useAuth();
   return useDatos(async () => {
-    const cat = await cargarCatalogos(sesion.token);
+    // Catalogos y reservas al mismo tiempo (antes uno esperaba al otro)
+    const [cat, rapido] = await Promise.all([
+      cargarCatalogos(sesion.token),
+      reservasDelRangoApi(desde, hasta, conLiberadas, sesion.token).catch((e) => {
+        if (e?.status === 401 || e?.status === 0) throw e; // sesion vencida o agenda apagada: no tiene caso reintentar
+        return null; // agenda sin la ruta nueva (404/405) u otro error: metodo de respaldo
+      }),
+    ]);
+    if (rapido) return { ...cat, reservas: ordenar(rapido) };
     let reservas = await reservasDelRango(cat.espacios, desde, hasta, sesion.token);
     if (conLiberadas) {
       const ids = new Set([...reservas.map((r) => r.eventoId), ...cat.eventos.map((e) => e.id)]);
