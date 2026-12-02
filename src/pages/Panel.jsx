@@ -1,6 +1,8 @@
 // Panel principal. Administradores y organizadores ven la operacion de la semana;
 // estudiantes, docentes e invitados ven su credencial y lo que pasa en el campus.
 // Todo sale de ms-agenda (reservas), ms-usuarios (perfil y usuarios) y, si responde, ms-espacios / ms-eventos.
+import QrCredencial from '../components/QrCredencial';
+import { miCredencialQr } from '../api/auth';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNuevaReserva } from '../components/layout/Shell';
@@ -152,6 +154,7 @@ function UltimasReservas({ reservas, espacios, eventos }) {
 }
 
 function Credencial({ perfil, rol }) {
+  const { sesion } = useAuth();
   const doc = documento(perfil);
   return (
     <div className="rounded-2xl bg-marca text-white p-6 relative overflow-hidden">
@@ -177,6 +180,11 @@ function Credencial({ perfil, rol }) {
             <span className="size-2 rounded-full bg-exito" /> {perfil.estado === 'INACTIVO' ? 'Inactivo' : 'Activo'}
           </p>
         </div>
+      </div>
+      {/* QR de identidad: quien lo escanea con su celular ve si la credencial es valida (pagina /verificar) */}
+      <div className="mt-5 pt-4 border-t border-white/15 flex flex-col items-center">
+        <QrCredencial pedirCodigo={() => miCredencialQr(sesion.token)} tamano={150} claro />
+        <p className="text-[11px] text-white/55 mt-1 text-center">Muestra este QR para comprobar que eres tú</p>
       </div>
     </div>
   );

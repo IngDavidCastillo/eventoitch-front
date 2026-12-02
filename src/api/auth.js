@@ -134,3 +134,21 @@ export function crearLlave(solicitud, credencial, nombre, token) {
 export function borrarLlave(id, token) {
   return pedir(`${BASE}/llaves/${id}`, { metodo: 'DELETE', token });
 }
+
+// ---------- QR de identidad de la credencial ----------
+// El codigo va firmado por ms-autenticacion y vence en 2 minutos: { codigo, venceEn, segundos }
+
+// GET /credencial/qr -> el QR de mi credencial
+export function miCredencialQr(token) {
+  return pedir(`${BASE}/credencial/qr`, { token });
+}
+
+// GET /admin/usuarios/{id}/credencial/qr (ADMINISTRADOR) -> el QR de cualquier cuenta
+export function credencialQrDe(usuarioId, token) {
+  return pedir(`${BASE}/admin/usuarios/${usuarioId}/credencial/qr`, { token });
+}
+
+// POST /credencial/verificar (publico) -> { valido, motivo, mensaje, persona, venceEn }
+export function verificarCredencial(codigo) {
+  return pedir(`${BASE}/credencial/verificar`, { metodo: 'POST', cuerpo: { codigo }, tiempo: 30000 });
+}
