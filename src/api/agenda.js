@@ -19,6 +19,12 @@ export function consultarDisponibilidad({ espacioId, fecha, horaInicio, horaFin 
   return pedir(`${BASE}/disponibilidad?${q}`, { token });
 }
 
+// GET /reservas?desde=&hasta=&conLiberadas= -> todas las reservas del rango en una sola peticion
+export function reservasDelRangoApi(desde, hasta, conLiberadas, token) {
+  const q = new URLSearchParams({ desde, hasta, conLiberadas: String(conLiberadas) });
+  return pedir(`${BASE}?${q}`, { token });
+}
+
 // GET /espacio/{id}?fecha= -> reservas RESERVADA de ese dia
 export function ocupacionDelDia(espacioId, fecha, token) {
   return pedir(`${BASE}/espacio/${espacioId}?fecha=${fecha}`, { token });

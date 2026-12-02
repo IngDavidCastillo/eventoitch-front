@@ -42,6 +42,11 @@ const avisarCarga = (n) => {
   oyentes.carga.forEach((fn) => fn(pendientes));
 };
 export const peticionesPendientes = () => pendientes;
+
+// Cuenta los cambios que salieron bien (POST, PUT, PATCH, DELETE). Los catalogos guardados en memoria
+// (catalogos.js) se tiran cuando este numero cambia, para no mostrar un evento o espacio viejo.
+let cambios = 0;
+export const totalCambios = () => cambios;
 export function escuchar(evento, fn) {
   oyentes[evento].add(fn);
   return () => oyentes[evento].delete(fn);
@@ -94,6 +99,7 @@ async function hablar(url, { metodo = 'GET', cuerpo, token, tiempo = 15000 } = {
     if (respuesta.status === 401 && token) oyentes.noAutorizado.forEach((fn) => fn(datos?.message));
     throw new ErrorApi(respuesta.status, datos?.message ?? `Error ${respuesta.status}`, datos?.detalles ?? [], datos?.error ?? null);
   }
+  if (metodo !== 'GET') cambios += 1;
   if (token) oyentes.actividad.forEach((fn) => fn());
   return datos;
 }
