@@ -16,6 +16,7 @@ import BarraCarga from '../BarraCarga';
 import NuevaReserva from '../../pages/NuevaReserva';
 
 const ReservaContext = createContext(null);
+const CLAVE_MENU = 'eventoitch-menu-cerrado';
 export const useNuevaReserva = () => useContext(ReservaContext);
 
 const MENU = [
@@ -36,53 +37,66 @@ const MENU = [
 
 const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/eventos': 'Eventos', '/inscripciones': 'Mis inscripciones', '/inscritos': 'Inscritos', '/pase-lista': 'Pase de lista', '/constancias': 'Constancias', '/notificaciones': 'Notificaciones', '/reportes': 'Reportes' };
 
-function MenuLateral({ onNueva }) {
+function MenuLateral({ onNueva, cerrado }) {
   const { sesion, cerrarSesion } = useAuth();
   const navigate = useNavigate();
   const reserva = ROLES_QUE_RESERVAN.includes(sesion.rol);
   const item = ({ isActive }) =>
-    `relative flex items-center gap-3 h-10 px-3 rounded-lg text-sm transition-colors ${isActive ? 'bg-white/[0.12] text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/[0.06]'}`;
+    `relative flex items-center gap-3 h-10 px-3 rounded-lg text-sm transition-colors ${cerrado ? 'justify-center' : ''} ${isActive ? 'bg-white/[0.12] text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/[0.06]'}`;
 
   return (
-    <aside className="hidden lg:flex fixed inset-y-0 left-0 w-[260px] flex-col bg-marca text-white z-30">
-      <div className="px-5 h-16 flex items-center border-b border-white/10">
-        <Marca claro />
+    <aside className={`hidden lg:flex fixed inset-y-0 left-0 flex-col bg-marca text-white z-30 transition-[width] duration-200 ${cerrado ? 'w-[76px]' : 'w-[260px]'}`}>
+      <div className={`h-16 flex items-center border-b border-white/10 ${cerrado ? 'justify-center' : 'px-5'}`}>
+        <Marca claro compacto={cerrado} />
       </div>
-      <div className="p-4 flex-1 overflow-y-auto flex flex-col gap-6">
-        {reserva && (
-          <Boton variante="oro" icono="add" onClick={onNueva} className="w-full">
-            Nueva reserva
-          </Boton>
-        )}
+      <div className={`flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-6 ${cerrado ? 'p-3' : 'p-4'}`}>
+        {reserva &&
+          (cerrado ? (
+            <button
+              type="button"
+              onClick={onNueva}
+              title="Nueva reserva"
+              aria-label="Nueva reserva"
+              className="h-10 w-full grid place-items-center rounded-lg bg-oro text-marino hover:brightness-105"
+            >
+              <Icono nombre="add" className="text-[22px]" />
+            </button>
+          ) : (
+            <Boton variante="oro" icono="add" onClick={onNueva} className="w-full">
+              Nueva reserva
+            </Boton>
+          ))}
         <nav className="flex flex-col gap-1">
           {MENU.filter((m) => !m.roles || m.roles.includes(sesion.rol)).map((m) => (
-            <NavLink key={m.a} to={m.a} className={item}>
+            <NavLink key={m.a} to={m.a} className={item} title={cerrado ? m.texto : undefined} aria-label={cerrado ? m.texto : undefined}>
               {({ isActive }) => (
                 <>
-                  {isActive && <span className="absolute -left-4 top-2 bottom-2 w-1 rounded-r bg-oro" />}
+                  {isActive && <span className={`absolute top-2 bottom-2 w-1 rounded-r bg-oro ${cerrado ? '-left-3' : '-left-4'}`} />}
                   <Icono nombre={m.icono} className="text-[20px]" relleno={isActive} />
-                  {m.texto}
+                  {!cerrado && m.texto}
                 </>
               )}
             </NavLink>
           ))}
         </nav>
         <div>
-          <p className="etiqueta text-white/45 px-3 mb-2">Mi cuenta</p>
+          {!cerrado && <p className="etiqueta text-white/45 px-3 mb-2">Mi cuenta</p>}
           <nav className="flex flex-col gap-1">
-            <NavLink to="/perfil" className={item}>
+            <NavLink to="/perfil" className={item} title={cerrado ? 'Mi perfil' : undefined} aria-label={cerrado ? 'Mi perfil' : undefined}>
               <Icono nombre="person" className="text-[20px]" />
-              Mi perfil
+              {!cerrado && 'Mi perfil'}
             </NavLink>
             <button
               onClick={async () => {
                 await cerrarSesion();
                 navigate('/login');
               }}
-              className="flex items-center gap-3 h-10 px-3 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/[0.06]"
+              title={cerrado ? 'Cerrar sesión' : undefined}
+              aria-label={cerrado ? 'Cerrar sesión' : undefined}
+              className={`flex items-center gap-3 h-10 px-3 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/[0.06] ${cerrado ? 'justify-center' : ''}`}
             >
               <Icono nombre="logout" className="text-[20px]" />
-              Cerrar sesión
+              {!cerrado && 'Cerrar sesión'}
             </button>
           </nav>
         </div>
@@ -91,7 +105,7 @@ function MenuLateral({ onNueva }) {
   );
 }
 
-function BarraSuperior() {
+function BarraSuperior({ menuCerrado, onAlternarMenu }) {
   const { sesion, perfil } = useAuth();
   const { pathname } = useLocation();
   return (
@@ -99,6 +113,16 @@ function BarraSuperior() {
       <div className="lg:hidden">
         <Marca compacto />
       </div>
+      <button
+        type="button"
+        onClick={onAlternarMenu}
+        title={menuCerrado ? 'Abrir menú' : 'Cerrar menú'}
+        aria-label={menuCerrado ? 'Abrir menú' : 'Cerrar menú'}
+        aria-expanded={!menuCerrado}
+        className="hidden lg:grid size-9 -ml-2 place-items-center rounded-lg text-texto-2 hover:text-texto hover:bg-borde-suave"
+      >
+        <Icono nombre={menuCerrado ? 'menu' : 'menu_open'} className="text-[22px]" />
+      </button>
       <nav aria-label="Ruta" className="hidden md:flex items-center gap-2 text-sm">
         <Link to="/panel" className="text-texto-2 hover:text-texto">
           Inicio
@@ -315,14 +339,31 @@ export default function Shell({ children }) {
   const valor = { abrir, version: nueva.version };
   const [ayuda, setAyuda] = useState(false);
   useAtajos(abrir, setAyuda);
+  // Menu lateral plegable en escritorio (queda solo con iconos). Se recuerda en este navegador.
+  const [menuCerrado, setMenuCerrado] = useState(() => {
+    try {
+      return localStorage.getItem(CLAVE_MENU) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const alternarMenu = () =>
+    setMenuCerrado((c) => {
+      try {
+        localStorage.setItem(CLAVE_MENU, c ? '0' : '1');
+      } catch {
+        // sin almacenamiento: solo dura esta visita
+      }
+      return !c;
+    });
 
   return (
     <ReservaContext.Provider value={valor}>
       <div className="min-h-screen bg-lienzo">
         <BarraCarga />
-        <MenuLateral onNueva={() => abrir()} />
-        <div className="lg:pl-[260px] flex flex-col min-h-screen pb-16 lg:pb-0">
-          <BarraSuperior />
+        <MenuLateral onNueva={() => abrir()} cerrado={menuCerrado} />
+        <div className={`flex flex-col min-h-screen pb-16 lg:pb-0 transition-[padding] duration-200 ${menuCerrado ? 'lg:pl-[76px]' : 'lg:pl-[260px]'}`}>
+          <BarraSuperior menuCerrado={menuCerrado} onAlternarMenu={alternarMenu} />
           <main key={pathname} className="aparecer flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 md:py-8">
             <AvisoDosPasos />
             <Suspense fallback={<CargandoPagina />}>{children}</Suspense>

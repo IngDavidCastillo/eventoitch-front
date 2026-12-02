@@ -8,11 +8,9 @@ import { Avatar } from '../components/ui';
 import { verificarCredencial } from '../api/auth';
 import useDatos from '../hooks/useDatos';
 import { nombreTipo, nombreCompleto, documento } from '../utils/formato';
-import { fechaHora } from '../utils/inscripciones';
 
 const COLORES = {
   VALIDO: { fondo: 'bg-exito', icono: 'verified', titulo: 'Credencial válida' },
-  VENCIDO: { fondo: 'bg-aviso', icono: 'schedule', titulo: 'QR vencido' },
   INACTIVO: { fondo: 'bg-peligro', icono: 'person_off', titulo: 'Cuenta inactiva' },
   NO_EXISTE: { fondo: 'bg-peligro', icono: 'person_off', titulo: 'Cuenta no encontrada' },
   INVALIDO: { fondo: 'bg-peligro', icono: 'gpp_bad', titulo: 'QR no válido' },
@@ -68,7 +66,7 @@ export default function VerificarCredencial() {
                     <p className="text-texto mt-0.5">{p.estado === 'INACTIVO' ? 'Inactivo' : 'Activo'}</p>
                   </div>
                 </div>
-                {d.valido && <p className="mt-5 text-xs text-tenue">Compara la foto con la persona. Este QR vence {fechaHora(d.venceEn)}.</p>}
+                {d.valido && <p className="mt-5 text-xs text-tenue">Compara la foto con la persona.</p>}
               </div>
             )}
           </>
