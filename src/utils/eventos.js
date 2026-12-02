@@ -44,7 +44,6 @@ const TRADUCCIONES = [
   [/horario debe estar entre/, 'El horario debe estar entre 07:00 y 21:00.'],
   [/fecha no puede estar en el pasado/, 'La fecha ya pasó. Elige una fecha de hoy en adelante.'],
   [/no tiene una reserva vigente/, 'El evento no tiene una reserva vigente en la agenda, así que no se puede mover.'],
-  [/Solo un evento al aire libre/, 'Solo un evento al aire libre puede quedar en riesgo por el clima.'],
   [/MANTENIDO cuando esta EN_RIESGO/, 'Solo se puede mantener un evento que está en riesgo.'],
   [/ya esta en ese espacio/, 'El evento ya está en ese espacio.'],
 ];

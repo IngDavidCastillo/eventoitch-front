@@ -23,6 +23,28 @@ import { folioInscripcion, mensajeInscripcion } from '../utils/inscripciones';
 const CADA_MS = 250; // cada cuanto se busca un QR en la imagen
 const REPETIDO_MS = 5000; // el mismo codigo no se manda otra vez en este tiempo
 
+// Un bip corto con Web Audio (sin archivos de sonido): ok=true un "pip" agudo al registrar,
+// ok=false un tono grave de error. Sirve para el modo kiosco: el de la fila oye que paso sin ver la pantalla.
+function reproducirBip(ctx, ok) {
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const vol = ctx.createGain();
+    osc.connect(vol).connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = ok ? 880 : 200;
+    const dur = ok ? 0.15 : 0.35;
+    vol.gain.setValueAtTime(0.0001, t);
+    vol.gain.exponentialRampToValueAtTime(0.3, t + 0.01);
+    vol.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  } catch {
+    // algunos navegadores bloquean el audio; el registro no se ve afectado
+  }
+}
+
 // Busca un QR en el cuadro actual del video
 async function crearLector() {
   if ('BarcodeDetector' in window) {
@@ -326,6 +348,20 @@ export default function PaseLista() {
   const [enviando, setEnviando] = useState(false);
   const ocupado = useRef(false);
   const recientes = useRef(new Map()); // codigo -> hora en que se mando
+  const audio = useRef(null); // AudioContext del bip (se crea con un gesto del usuario)
+
+  // Los navegadores solo dejan sonar audio despues de un clic; por eso se prepara al encender la camara o al registrar a mano.
+  function prepararAudio() {
+    try {
+      if (!audio.current) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audio.current = Ctx ? new Ctx() : null;
+      }
+      audio.current?.resume?.();
+    } catch {
+      audio.current = null;
+    }
+  }
 
   const registrar = useCallback(
     async (codigo) => {
@@ -340,9 +376,11 @@ export default function PaseLista() {
         const qr = await verificarQr(codigo, sesion.token);
         r = { tipo: 'exito', qr, ...(await detalles(qr, sesion.token)) };
         navigator.vibrate?.(80);
+        reproducirBip(audio.current, true);
       } catch (err) {
         r = { tipo: 'error', texto: mensajeInscripcion(err, 'el servicio de códigos QR') };
         navigator.vibrate?.([60, 60, 60]);
+        reproducirBip(audio.current, false);
       }
       r = { ...r, id: Date.now(), hora: new Date() };
       setUltimo(r);
@@ -364,6 +402,7 @@ export default function PaseLista() {
     e.preventDefault();
     const codigo = manual.trim();
     if (!codigo) return;
+    prepararAudio(); // el submit es un gesto del usuario: aprovecha para habilitar el bip
     recientes.current.delete(codigo); // a mano siempre se manda
     await registrar(codigo);
     setManual('');
@@ -396,7 +435,7 @@ export default function PaseLista() {
           ]}
         />
         {modo === 'qr' && (
-          <Boton variante={camara ? 'secundario' : 'primario'} icono={camara ? 'videocam_off' : 'qr_code_scanner'} onClick={() => setCamara((c) => !c)}>
+          <Boton variante={camara ? 'secundario' : 'primario'} icono={camara ? 'videocam_off' : 'qr_code_scanner'} onClick={() => { prepararAudio(); setCamara((c) => !c); }}>
             {camara ? 'Apagar cámara' : 'Encender cámara'}
           </Boton>
         )}
