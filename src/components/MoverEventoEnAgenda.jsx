@@ -524,9 +524,6 @@ function CambiarEspacio({ evento, espacios, titulos, onHecho, onCerrar }) {
             );
           })}
         </div>
-        {nuevo && !!nuevo.esAlAireLibre !== !!evento.esAlAireLibre && (
-          <LineaAyuda tono="aviso">{nuevo.esAlAireLibre ? 'Pasará a ser al aire libre: Clima podrá marcarlo en riesgo.' : 'Pasará a ser techado: el clima ya no lo afectará.'}</LineaAyuda>
-        )}
       </div>
       <Pie error={error} setError={setError} motivo={motivo} guardando={guardando} onGuardar={guardar} onCerrar={onCerrar} icono="swap_horiz" texto="Cambiar de espacio" />
     </>
