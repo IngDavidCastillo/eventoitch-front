@@ -1,16 +1,23 @@
-// Pase de lista (ORGANIZADOR, ADMINISTRADOR): escanea el pase QR de cada inscrito en la entrada.
-// ms-qr revisa que el pase sea de hoy y del horario del evento, y registra la entrada en ms-asistencia.
+// Pase de lista (ORGANIZADOR, ADMINISTRADOR).
+// "Con QR": escanea el pase de cada inscrito en la entrada. ms-qr revisa que el pase sea de hoy y del horario
+// del evento, y registra la entrada en ms-asistencia.
+// "Sin QR": se elige el evento y se marca a mano la entrada de cada inscrito (POST a ms-asistencia, metodo MANUAL),
+// para quien olvido su pase, no tiene celular o es docente o invitado (no tienen pase QR).
 // La camara usa BarcodeDetector cuando el navegador lo tiene; si no (Firefox, Chrome en Windows), jsQR.
 // La camara solo funciona en https o en localhost.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useDatos from '../hooks/useDatos';
 import { verificarQr } from '../api/qr';
-import { obtenerInscripcion } from '../api/inscripciones';
-import { obtenerUsuario } from '../api/usuarios';
-import { obtenerEvento } from '../api/eventos';
+import { inscritosDelEvento, obtenerInscripcion } from '../api/inscripciones';
+import { asistenciasDelEvento, registrarAsistenciaManual } from '../api/asistencia';
+import { obtenerUsuario, usuariosPorIds } from '../api/usuarios';
+import { listarEventos, obtenerEvento } from '../api/eventos';
 import Icono from '../components/Icono';
-import { Aviso, Boton, Campo, Entrada, Tarjeta, TituloPagina, Vacio } from '../components/ui';
-import { documento, nombreCompleto } from '../utils/formato';
+import { Aviso, Boton, Campo, Entrada, ErrorServicio, EsqueletoTabla, Insignia, Segmentado, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
+import { documento, nombreCompleto, nombreTipo } from '../utils/formato';
+import { textoFechas } from '../utils/eventos';
+import { hoyIso } from '../utils/fechas';
 import { folioInscripcion, mensajeInscripcion } from '../utils/inscripciones';
 
 const CADA_MS = 250; // cada cuanto se busca un QR en la imagen
@@ -176,8 +183,164 @@ function Resultado({ r }) {
   );
 }
 
+// ---------- Registro manual (sin pase QR) ----------
+
+// El evento tiene un dia hoy (entre su primer y su ultimo dia)
+const esDeHoy = (e, hoy) => !!e?.fecha && e.fecha <= hoy && (e.fechaFin ?? e.fecha) >= hoy;
+// La ultima entrada fue hoy ("2026-12-02T10:30:00" -> "2026-12-02")
+const entroHoy = (a, hoy) => !!a?.ultimaFechaEntrada && String(a.ultimaFechaEntrada).slice(0, 10) === hoy;
+
+async function cargarInscritos(eventoId, token) {
+  const [inscripciones, asistencias] = await Promise.all([inscritosDelEvento(eventoId, token), asistenciasDelEvento(eventoId, token).catch(() => [])]);
+  // Solo los inscritos: en lista de espera o cancelados no entran
+  const vigentes = (inscripciones ?? []).filter((i) => i.estado === 'INSCRITO');
+  const ids = [...new Set(vigentes.map((i) => i.estudianteId))];
+  const usuarios = ids.length ? await usuariosPorIds(ids, token).catch(() => []) : [];
+  return { inscripciones: vigentes, asistencias: asistencias ?? [], usuarios: new Map((usuarios ?? []).map((u) => [u.id, u])) };
+}
+
+function RegistroManual({ onRegistro }) {
+  const { sesion } = useAuth();
+  const hoy = hoyIso();
+  const [elegido, setElegido] = useState('');
+  const [texto, setTexto] = useState('');
+  const [marcando, setMarcando] = useState(null); // id de la inscripcion que se esta registrando
+  const [errores, setErrores] = useState({}); // inscripcionId -> texto
+  const eventos = useDatos(() => listarEventos({}, sesion.token), [], 'pase-lista-eventos');
+
+  // Primero los de hoy; despues los proximos y al final los que ya pasaron. Cancelados no.
+  const lista = useMemo(() => {
+    const todos = (eventos.datos ?? []).filter((e) => e.estado !== 'CANCELADO');
+    const deHoy = todos.filter((e) => esDeHoy(e, hoy));
+    const vienen = todos.filter((e) => !deHoy.includes(e) && (e.fecha ?? '9999') > hoy).sort((a, b) => (a.fecha ?? '9999').localeCompare(b.fecha ?? '9999'));
+    const pasados = todos.filter((e) => !deHoy.includes(e) && !vienen.includes(e)).sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
+    return [...deHoy, ...vienen, ...pasados];
+  }, [eventos.datos, hoy]);
+  const eventoId = lista.some((e) => String(e.id) === elegido) ? elegido : lista[0] ? String(lista[0].id) : '';
+  const evento = lista.find((e) => String(e.id) === eventoId);
+  const hoyHayEvento = esDeHoy(evento, hoy);
+
+  const datos = useDatos(() => (eventoId ? cargarInscritos(eventoId, sesion.token) : Promise.resolve(null)), [eventoId]);
+  const d = datos.datos;
+
+  const filas = useMemo(() => {
+    if (!d) return [];
+    const t = texto.trim().toLowerCase();
+    return d.inscripciones
+      .map((i) => ({ i, u: d.usuarios.get(i.estudianteId), a: d.asistencias.find((x) => x.inscripcionId === i.id) }))
+      .filter(({ i, u }) => !t || `${u ? `${nombreCompleto(u)} ${documento(u).valor}` : `usuario ${i.estudianteId}`} ${folioInscripcion(i.id)}`.toLowerCase().includes(t))
+      .sort((x, y) => (x.u ? nombreCompleto(x.u) : '').localeCompare(y.u ? nombreCompleto(y.u) : '', 'es'));
+  }, [d, texto]);
+  const presentes = d?.asistencias.filter((a) => entroHoy(a, hoy)).length ?? 0;
+
+  async function marcar({ i, u }) {
+    setMarcando(i.id);
+    setErrores((x) => ({ ...x, [i.id]: null }));
+    try {
+      await registrarAsistenciaManual(i, sesion.token);
+      onRegistro({ tipo: 'exito', manual: true, usuario: u, evento, qr: { inscripcionId: i.id } });
+      datos.recargar();
+    } catch (err) {
+      const t = mensajeInscripcion(err, 'el servicio de asistencia');
+      setErrores((x) => ({ ...x, [i.id]: t }));
+      onRegistro({ tipo: 'error', manual: true, usuario: u, texto: t });
+    } finally {
+      setMarcando(null);
+    }
+  }
+
+  if (eventos.error && !eventos.datos) {
+    return (
+      <Tarjeta>
+        <ErrorServicio servicio="El servicio de eventos" mensaje="Sin la lista de eventos no se puede elegir a quién registrar." onReintentar={eventos.recargar} />
+      </Tarjeta>
+    );
+  }
+
+  return (
+    <Tarjeta className="overflow-hidden">
+      <div className="p-5 space-y-3 border-b border-borde">
+        <Campo etiqueta="Evento">
+          <Selector value={eventoId} onChange={(e) => { setElegido(e.target.value); setErrores({}); }} className="h-11" disabled={eventos.cargando && !eventos.datos}>
+            {lista.length === 0 && <option value="">{eventos.cargando ? 'Cargando eventos...' : 'No hay eventos'}</option>}
+            {lista.map((e) => (
+              <option key={e.id} value={e.id}>
+                {esDeHoy(e, hoy) ? 'Hoy · ' : ''}
+                {e.titulo} · {textoFechas(e)}
+              </option>
+            ))}
+          </Selector>
+        </Campo>
+        <Entrada icono="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar por nombre, número de control, RFC o folio" aria-label="Buscar inscrito" />
+        {evento && !hoyHayEvento && (
+          <Aviso tipo="aviso">Este evento no tiene día hoy. La entrada se registra con la fecha de hoy, así que solo se puede marcar el día del evento.</Aviso>
+        )}
+        {d && (
+          <p className="text-xs text-texto-2">
+            <span className="tabular font-semibold text-texto">{presentes}</span> de <span className="tabular">{d.inscripciones.length}</span> inscritos ya entraron hoy
+          </p>
+        )}
+      </div>
+
+      {!eventoId ? (
+        <Vacio icono="event" titulo="No hay eventos">
+          Cuando haya un evento con inscritos, aparecerá aquí.
+        </Vacio>
+      ) : datos.cargando && !d ? (
+        <div className="p-5">
+          <EsqueletoTabla filas={4} columnas={2} />
+        </div>
+      ) : datos.error && !d ? (
+        <ErrorServicio servicio="El servicio de inscripciones" mensaje={mensajeInscripcion(datos.error, 'el servicio de inscripciones')} onReintentar={datos.recargar} />
+      ) : filas.length === 0 ? (
+        <Vacio icono="group_off" titulo={texto ? 'Nadie coincide con la búsqueda' : 'Este evento no tiene inscritos'}>
+          {texto ? 'Revisa lo que escribiste.' : 'Solo aparecen las personas con inscripción confirmada.'}
+        </Vacio>
+      ) : (
+        <ul className="divide-y divide-borde-suave max-h-[440px] overflow-y-auto scroll-fino">
+          {filas.map((f) => {
+            const { i, u, a } = f;
+            const yaEntro = entroHoy(a, hoy);
+            const completo = !yaEntro && a && a.totalDiasEvento && a.diasAsistidos >= a.totalDiasEvento;
+            return (
+              <li key={i.id} className="px-5 py-3 flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-texto truncate">{u ? nombreCompleto(u) : `Usuario #${i.estudianteId}`}</p>
+                  <p className="text-xs text-texto-2 truncate">
+                    {u ? (
+                      <>
+                        {nombreTipo(u.tipoUsuario)} · <span className="font-mono">{documento(u).valor}</span>
+                      </>
+                    ) : (
+                      folioInscripcion(i.id)
+                    )}
+                    {a?.diasAsistidos > 0 && a?.totalDiasEvento > 1 && <span className="tabular"> · {a.diasAsistidos} de {a.totalDiasEvento} días</span>}
+                  </p>
+                  {errores[i.id] && <p className="text-xs text-peligro-texto mt-0.5 break-words">{errores[i.id]}</p>}
+                </div>
+                {yaEntro ? (
+                  <Insignia tono="exito" punto>
+                    Entró {hora(new Date(a.ultimaFechaEntrada)).slice(0, 5)}
+                  </Insignia>
+                ) : completo ? (
+                  <Insignia tono="info">Completó sus días</Insignia>
+                ) : (
+                  <Boton tamano="sm" variante="secundario" icono="how_to_reg" cargando={marcando === i.id} disabled={!hoyHayEvento || (marcando !== null && marcando !== i.id)} onClick={() => marcar(f)}>
+                    Registrar entrada
+                  </Boton>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Tarjeta>
+  );
+}
+
 export default function PaseLista() {
   const { sesion } = useAuth();
+  const [modo, setModo] = useState('qr'); // qr | manual
   const [camara, setCamara] = useState(false);
   const [manual, setManual] = useState('');
   const [ultimo, setUltimo] = useState(null);
@@ -245,17 +408,45 @@ export default function PaseLista() {
     setManual('');
   }
 
+  // Lo que se marca a mano tambien va a la lista de esta sesion
+  const agregarManual = useCallback((r) => {
+    setRegistros((lista) => [{ ...r, id: Date.now() + Math.random(), hora: new Date() }, ...lista].slice(0, 50));
+  }, []);
+
+  function cambiarModo(m) {
+    setModo(m);
+    if (m === 'manual') setCamara(false);
+  }
+
   const correctos = registros.filter((r) => r.tipo === 'exito').length;
 
   return (
     <>
-      <TituloPagina titulo="Pase de lista" subtitulo="Escanea el pase QR de cada inscrito para registrar su entrada de hoy.">
-        <Boton variante={camara ? 'secundario' : 'primario'} icono={camara ? 'videocam_off' : 'qr_code_scanner'} onClick={() => { prepararAudio(); setCamara((c) => !c); }}>
-          {camara ? 'Apagar cámara' : 'Encender cámara'}
-        </Boton>
+      <TituloPagina
+        titulo="Pase de lista"
+        subtitulo={modo === 'qr' ? 'Escanea el pase QR de cada inscrito para registrar su entrada de hoy.' : 'Elige el evento y marca la entrada de quien no trae su pase QR.'}
+      >
+        <Segmentado
+          valor={modo}
+          onChange={cambiarModo}
+          opciones={[
+            { valor: 'qr', texto: 'Con QR' },
+            { valor: 'manual', texto: 'Sin QR' },
+          ]}
+        />
+        {modo === 'qr' && (
+          <Boton variante={camara ? 'secundario' : 'primario'} icono={camara ? 'videocam_off' : 'qr_code_scanner'} onClick={() => { prepararAudio(); setCamara((c) => !c); }}>
+            {camara ? 'Apagar cámara' : 'Encender cámara'}
+          </Boton>
+        )}
       </TituloPagina>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        {modo === 'manual' ? (
+          <div className="self-start">
+            <RegistroManual onRegistro={agregarManual} />
+          </div>
+        ) : (
         <div className="space-y-4">
           <Tarjeta className="p-5">
             <Camara activa={camara} onCodigo={registrar} ocupado={ocupado} />
@@ -287,6 +478,7 @@ export default function PaseLista() {
             </form>
           </Tarjeta>
         </div>
+        )}
 
         <Tarjeta className="overflow-hidden self-start">
           <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-4">
@@ -304,7 +496,7 @@ export default function PaseLista() {
           </div>
           {registros.length === 0 ? (
             <Vacio icono="fact_check" titulo="Aún no hay registros">
-              Los pases que escanees aparecerán aquí.
+              Las entradas que registres, con QR o sin él, aparecerán aquí.
             </Vacio>
           ) : (
             <ul className="divide-y divide-borde-suave max-h-[560px] overflow-y-auto scroll-fino">
@@ -316,7 +508,7 @@ export default function PaseLista() {
                       {r.usuario ? nombreCompleto(r.usuario) : r.qr ? folioInscripcion(r.qr.inscripcionId) : 'Entrada no registrada'}
                     </p>
                     <p className="text-xs text-texto-2 break-words">
-                      {r.tipo === 'exito' ? [r.usuario && documento(r.usuario).valor, r.evento?.titulo].filter(Boolean).join(' · ') || 'Entrada registrada' : r.texto}
+                      {r.tipo === 'exito' ? [r.usuario && documento(r.usuario).valor, r.evento?.titulo, r.manual && 'Sin QR'].filter(Boolean).join(' · ') || 'Entrada registrada' : r.texto}
                     </p>
                   </div>
                   <span className="text-xs text-tenue tabular whitespace-nowrap">{hora(r.hora)}</span>
@@ -327,7 +519,7 @@ export default function PaseLista() {
         </Tarjeta>
       </div>
 
-      {!window.isSecureContext && (
+      {modo === 'qr' && !window.isSecureContext && (
         <Aviso tipo="aviso" className="mt-4">
           Estás entrando por una dirección sin https: el navegador no deja usar la cámara. Usa el registro con el código o abre el sistema desde https.
         </Aviso>
