@@ -3,7 +3,7 @@
 // Eureka se usa la de .env.local (VITE_ESPACIOS_URL, etc.) como respaldo.
 // No son mis servicios: si no responden, el front sigue funcionando
 // mostrando "Espacio 3" o "Evento 4" con los ids que guarda ms-agenda.
-import { CATEGORIAS_URL, ESPACIOS_URL, EVENTOS_URL, pedir } from './cliente';
+import { CATEGORIAS_URL, ESPACIOS_URL, EVENTOS_URL, pedir, totalCambios } from './cliente';
 import { servicioCaido, urlEnEureka } from './servicios';
 
 // Si un servicio de Roberta no contesta, no se le vuelve a esperar en 30 s (antes cada pantalla
@@ -13,20 +13,33 @@ const PAUSA_MS = 30000;
 const EVENTOS_ESPERA_MS = 20000;
 const pausados = new Map(); // url -> hasta cuando no se le pregunta
 
+// Lo que ya contesto un catalogo se reusa 2 minutos: cambiar de pantalla (Panel, Agenda, Reservas)
+// ya no vuelve a pedir espacios y eventos. Si alguien crea o edita algo desde el front, se pide de nuevo.
+// Si dos pantallas lo piden al mismo tiempo, comparten la misma peticion.
+const GUARDAR_MS = 2 * 60 * 1000;
+const guardados = new Map(); // url -> { promesa, hasta, cambios }
+
 // id: nombre en Eureka (MS-ESPACIOS); respaldo: URL de .env.local; ruta: /api/v1/espacios
 async function pedirCatalogo(id, respaldo, ruta, token, tiempo = 6000) {
   const base = (await urlEnEureka(id)) || respaldo;
   if (!base) throw new Error(`${id} no esta en Eureka`);
   const url = `${base.replace(/\/$/, '')}${ruta}`;
+  const g = guardados.get(url);
+  if (g && g.hasta > Date.now() && g.cambios === totalCambios()) return g.promesa;
   if (servicioCaido(id) || (pausados.get(url) ?? 0) > Date.now()) throw new Error(`${id} no responde`);
-  try {
-    const datos = await pedir(url, { token, tiempo });
-    pausados.delete(url);
-    return datos;
-  } catch (e) {
-    pausados.set(url, Date.now() + PAUSA_MS);
-    throw e;
-  }
+  const promesa = pedir(url, { token, tiempo }).then(
+    (datos) => {
+      pausados.delete(url);
+      return datos;
+    },
+    (e) => {
+      guardados.delete(url);
+      pausados.set(url, Date.now() + PAUSA_MS);
+      throw e;
+    },
+  );
+  guardados.set(url, { promesa, hasta: Date.now() + GUARDAR_MS, cambios: totalCambios() });
+  return promesa;
 }
 
 // Ids de espacios a revisar cuando ms-espacios no responde (VITE_ESPACIOS_RESPALDO=1,2,3,4)

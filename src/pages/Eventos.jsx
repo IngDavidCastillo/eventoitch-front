@@ -413,15 +413,13 @@ function DetalleEvento({ id, version, espacios = [], puedeModificar, colorDe, on
   const yaTermino = yaTerminoEvento(e);
   // El riesgo por clima lo determina el microservicio de Clima y el organizador solo decide (PDF de la maestra).
   // El administrador conserva un aviso manual (p. ej. alerta de Proteccion Civil o mientras Clima no este listo),
-  // solo para eventos al aire libre, con fecha y que no hayan pasado (sin fecha no hay pronostico)
+  // para cualquier evento (al aire libre o techado) con fecha y que no haya pasado (sin fecha no hay pronostico)
   const esAdmin = sesion.rol === 'ADMINISTRADOR';
-  const motivoRiesgo = !e?.esAlAireLibre
-    ? 'Solo un evento al aire libre puede quedar en riesgo por el clima.'
-    : !e?.fecha
-      ? 'El evento no tiene fecha: no hay pronóstico que revisar.'
-      : (e.fechaFin ?? e.fecha) < hoy
-        ? 'El evento ya pasó.'
-        : null;
+  const motivoRiesgo = !e?.fecha
+    ? 'El evento no tiene fecha: no hay pronóstico que revisar.'
+    : (e.fechaFin ?? e.fecha) < hoy
+      ? 'El evento ya pasó.'
+      : null;
 
   // Las acciones que cambian el estado van juntas en "Cambios del evento"; si esta EN_RIESGO, las cuatro decisiones
   // del PDF (mantener, cambiar de lugar, reprogramar o cancelar) van en el aviso. El pie solo tiene Editar y Cerrar
