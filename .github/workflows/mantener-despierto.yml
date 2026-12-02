@@ -1,0 +1,36 @@
+# Mantiene despiertos los servicios gratuitos (Render, Clever Cloud, Railway).
+# Render y Clever duermen a los ~15 min sin uso y al despertar tardan (cold start).
+# Este cron les pega a /actuator/health cada 10 min para que no se duerman.
+#
+# OJO: GitHub solo corre el cron en la rama por defecto (main). Hasta que esto
+# llegue a main no se ejecuta solo; mientras tanto se puede lanzar a mano desde
+# la pestaña Actions (boton "Run workflow", gracias a workflow_dispatch).
+#
+# No falla nunca aunque un servicio este caido: solo es un "toque" para despertarlos.
+name: mantener-despierto
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # cada 10 minutos (UTC)
+  workflow_dispatch: {} # permite lanzarlo a mano desde la pestaña Actions
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pegar a los servicios
+        run: |
+          servicios=(
+            "ms-usuarios|https://eventoitch-ms-usuarios-production.up.railway.app/actuator/health"
+            "ms-autenticacion|https://app-da385a8b-7643-44a4-bbcd-17e19d0061f3.cleverapps.io/actuator/health"
+            "ms-agenda|https://eventoitch-ms-agenda.onrender.com/actuator/health"
+            "eureka|https://eventoitch-eureka.onrender.com/actuator/health"
+            "front|https://eventoitch-front.vercel.app/"
+          )
+          for s in "${servicios[@]}"; do
+            nombre="${s%%|*}"
+            url="${s##*|}"
+            codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$url" || echo "sin-respuesta")
+            echo "$nombre -> $codigo"
+          done
+          echo "Listo (un toque no falla aunque algun servicio este dormido)."
