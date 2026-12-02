@@ -1,10 +1,11 @@
 // Gestion de usuarios (solo ADMINISTRADOR): lista de ms-usuarios por tipo, busqueda,
 // activar o desactivar (PATCH /estado) y dar de alta con cualquier rol (POST /auth/admin/registro).
+import QrCredencial from '../components/QrCredencial';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import { actualizarUsuario, cambiarEstado, listarUsuarios, marcarCorreoVerificado, reenviarCodigoDe, subirFoto } from '../api/usuarios';
-import { correoNoEnviado, enviarEnlaceRestablecer, quitarDosPasos, registroAdmin, restablecerPassword } from '../api/auth';
+import { correoNoEnviado, credencialQrDe, enviarEnlaceRestablecer, quitarDosPasos, registroAdmin, restablecerPassword } from '../api/auth';
 import Icono from '../components/Icono';
 import { Aviso, Avatar, Boton, Confirmar, Insignia, SelectorFoto, Campo, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Panel, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 import { TIPOS, documento, nombreCompleto, nombreTipo, telefono } from '../utils/formato';
@@ -528,6 +529,7 @@ export default function Usuarios() {
   const [trabajando, setTrabajando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
   const [restablecer, setRestablecer] = useState(null);
+  const [verQr, setVerQr] = useState(null); // usuario cuyo QR de identidad se muestra
   const [cambiarTipo, setCambiarTipo] = useState(null);
   const [editar, setEditar] = useState(null);
   // Quitar la verificacion en dos pasos a quien perdio el celular y sus codigos de respaldo
@@ -720,6 +722,11 @@ export default function Usuarios() {
                                 </Boton>
                               </>
                             )}
+                            {u.estado === 'ACTIVO' && (
+                              <Boton variante="fantasma" tamano="sm" icono="qr_code_2" onClick={() => setVerQr(u)} title="Ver el QR de identidad de su credencial">
+                                QR
+                              </Boton>
+                            )}
                             <Boton variante="fantasma" tamano="sm" icono="key" onClick={() => setRestablecer(u)} title="Restablecer contraseña">
                               Contraseña
                             </Boton>
@@ -813,6 +820,24 @@ export default function Usuarios() {
       >
         Úsalo solo si perdió su celular y sus códigos de respaldo, y ya confirmaste que es esa persona. Se cerrará su sesión y le llegará un correo de aviso.
       </Confirmar>
+
+      <Modal abierto={!!verQr} onCerrar={() => setVerQr(null)} ancho="max-w-xs">
+        {verQr && (
+          <div className="p-6 text-center">
+            <div className="flex items-start justify-between gap-3 mb-4 text-left">
+              <div className="min-w-0">
+                <p className="etiqueta text-texto-2">QR de identidad</p>
+                <h2 className="font-titulo text-lg font-semibold text-texto break-words">{nombreCompleto(verQr)}</h2>
+              </div>
+              <button onClick={() => setVerQr(null)} aria-label="Cerrar" className="size-9 shrink-0 grid place-items-center rounded-lg hover:bg-borde-suave">
+                <Icono nombre="close" className="text-[20px] text-texto-2" />
+              </button>
+            </div>
+            <QrCredencial key={verQr.id} pedirCodigo={() => credencialQrDe(verQr.id, sesion.token)} tamano={200} />
+            <p className="text-xs text-texto-2 mt-3">Al escanearlo con cualquier celular se abre la página que confirma de quién es la credencial.</p>
+          </div>
+        )}
+      </Modal>
 
       <Modal abierto={!!confirmar} onCerrar={() => !trabajando && setConfirmar(null)}>
         {confirmar && (

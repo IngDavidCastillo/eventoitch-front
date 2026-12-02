@@ -29,6 +29,7 @@ const Constancias = lazy(() => import('./pages/Constancias'));
 const Notificaciones = lazy(() => import('./pages/Notificaciones'));
 const Reportes = lazy(() => import('./pages/Reportes'));
 const NoEncontrado = lazy(() => import('./pages/NoEncontrado'));
+const VerificarCredencial = lazy(() => import('./pages/VerificarCredencial'));
 
 const privada = (pagina, roles) => (
   <RutaPrivada roles={roles}>
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/restablecer" element={<Restablecer />} />
+        <Route path="/verificar/:codigo" element={<VerificarCredencial />} />
         <Route path="/panel" element={privada(<Panel />)} />
         <Route path="/dashboard" element={privada(<Panel />)} />
         <Route path="/agenda" element={privada(<MoverEventoEnAgenda><AbrirReservaPendiente /><Agenda /></MoverEventoEnAgenda>)} />
