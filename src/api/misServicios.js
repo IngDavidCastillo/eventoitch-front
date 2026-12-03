@@ -94,3 +94,7 @@ export const umbralesDeEvento = async (eventoId, token) => pedir(await clima(`/e
 // PUT /evento/{id}/umbrales -> cambia el % de lluvia y el viento a partir de los cuales el evento queda en riesgo
 export const guardarUmbrales = async (eventoId, { probabilidadLluviaMax, velocidadVientoMax }, token) =>
   pedir(await clima(`/evento/${eventoId}/umbrales`), { metodo: 'PUT', cuerpo: { probabilidadLluviaMax, velocidadVientoMax }, token });
+// GET /actual?ciudad -> clima de este momento (temperatura, sensacion termica, humedad, viento, presion...).
+// ms-clima lo guarda 10 minutos en memoria, asi que se puede pedir en cada visita al panel.
+export const climaActual = async (ciudad, token) =>
+  pedir(await clima(`/actual?${new URLSearchParams({ ciudad })}`), { token });
