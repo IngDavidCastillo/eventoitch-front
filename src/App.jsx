@@ -28,6 +28,7 @@ const PaseLista = lazy(() => import('./pages/PaseLista'));
 const Constancias = lazy(() => import('./pages/Constancias'));
 const Notificaciones = lazy(() => import('./pages/Notificaciones'));
 const Reportes = lazy(() => import('./pages/Reportes'));
+const Clima = lazy(() => import('./pages/Clima'));
 const NoEncontrado = lazy(() => import('./pages/NoEncontrado'));
 const VerificarCredencial = lazy(() => import('./pages/VerificarCredencial'));
 
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="/constancias" element={privada(<Constancias />)} />
         <Route path="/notificaciones" element={privada(<Notificaciones />)} />
         <Route path="/reportes" element={privada(<Reportes />, ['ADMINISTRADOR', 'ORGANIZADOR'])} />
+        <Route path="/clima" element={privada(<Clima />)} />
         <Route path="*" element={<NoEncontrado />} />
       </Routes>
       </Suspense>

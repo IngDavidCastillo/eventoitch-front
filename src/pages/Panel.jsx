@@ -9,6 +9,7 @@ import { useNuevaReserva } from '../components/layout/Shell';
 import useReservas from '../hooks/useReservas';
 import useDatos from '../hooks/useDatos';
 import Contador from '../components/Contador';
+import ClimaPanel from '../components/ClimaPanel';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { listarUsuarios } from '../api/usuarios';
 import Icono from '../components/Icono';
@@ -264,7 +265,10 @@ export default function Panel() {
             {d ? <Hoy reservas={d.reservas} espacios={d.espacios} eventos={d.eventos} /> : <Tarjeta><EsqueletoTabla filas={4} columnas={1} /></Tarjeta>}
           </div>
 
-          <div className="mt-6">{d ? <UltimasReservas reservas={d.reservas} espacios={d.espacios} eventos={d.eventos} /> : <Tarjeta><EsqueletoTabla /></Tarjeta>}</div>
+          <div className="grid xl:grid-cols-3 gap-6 mt-6">
+            <div className="xl:col-span-2 min-w-0">{d ? <UltimasReservas reservas={d.reservas} espacios={d.espacios} eventos={d.eventos} /> : <Tarjeta><EsqueletoTabla /></Tarjeta>}</div>
+            <ClimaPanel />
+          </div>
         </>
       ) : (
         <div className="grid lg:grid-cols-3 gap-6">
@@ -283,6 +287,7 @@ export default function Panel() {
                 </div>
               </div>
             </Tarjeta>
+            <ClimaPanel />
           </div>
           <Tarjeta className="lg:col-span-2">
             <EncabezadoTarjeta titulo="Próximas actividades en el campus" subtitulo="Espacios reservados para eventos">

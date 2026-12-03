@@ -33,9 +33,10 @@ const MENU = [
   { a: '/constancias', texto: 'Constancias', icono: 'workspace_premium' },
   { a: '/notificaciones', texto: 'Notificaciones', icono: 'notifications' },
   { a: '/reportes', texto: 'Reportes', icono: 'bar_chart', roles: ['ADMINISTRADOR', 'ORGANIZADOR'] },
+  { a: '/clima', texto: 'Clima', icono: 'partly_cloudy_day' },
 ];
 
-const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/eventos': 'Eventos', '/inscripciones': 'Mis inscripciones', '/inscritos': 'Inscritos', '/pase-lista': 'Pase de lista', '/constancias': 'Constancias', '/notificaciones': 'Notificaciones', '/reportes': 'Reportes' };
+const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/eventos': 'Eventos', '/inscripciones': 'Mis inscripciones', '/inscritos': 'Inscritos', '/pase-lista': 'Pase de lista', '/constancias': 'Constancias', '/notificaciones': 'Notificaciones', '/reportes': 'Reportes', '/clima': 'Clima' };
 
 function MenuLateral({ onNueva, cerrado }) {
   const { sesion, cerrarSesion } = useAuth();

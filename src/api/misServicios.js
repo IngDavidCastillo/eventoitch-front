@@ -1,6 +1,6 @@
-// Llamadas a los micros de Jashia: ms-constancia, ms-notificaciones y ms-reportes.
-// La direccion se toma de Eureka (MS-CONSTANCIA, MS-NOTIFICACIONES, MS-REPORTES); si no estan registrados,
-// se usan VITE_CONSTANCIA_URL, VITE_NOTIFICACIONES_URL y VITE_REPORTES_URL de .env.local.
+// Llamadas a los micros de Jashia: ms-constancia, ms-notificaciones, ms-reportes y ms-clima.
+// La direccion se toma de Eureka (MS-CONSTANCIA, MS-NOTIFICACIONES, MS-REPORTES, MS-CLIMA); si no estan registrados,
+// se usan VITE_CONSTANCIA_URL, VITE_NOTIFICACIONES_URL, VITE_REPORTES_URL y VITE_CLIMA_URL de .env.local.
 import { ErrorApi, pedir } from './cliente';
 import { urlEnEureka } from './servicios';
 
@@ -8,8 +8,9 @@ const RESPALDO = {
   'MS-CONSTANCIA': import.meta.env.VITE_CONSTANCIA_URL ?? '',
   'MS-NOTIFICACIONES': import.meta.env.VITE_NOTIFICACIONES_URL ?? '',
   'MS-REPORTES': import.meta.env.VITE_REPORTES_URL ?? '',
+  'MS-CLIMA': import.meta.env.VITE_CLIMA_URL ?? '',
 };
-const NOMBRES = { 'MS-CONSTANCIA': 'constancias', 'MS-NOTIFICACIONES': 'notificaciones', 'MS-REPORTES': 'reportes' };
+const NOMBRES = { 'MS-CONSTANCIA': 'constancias', 'MS-NOTIFICACIONES': 'notificaciones', 'MS-REPORTES': 'reportes', 'MS-CLIMA': 'clima' };
 
 async function base(id, ruta) {
   const url = (await urlEnEureka(id)) || RESPALDO[id];
@@ -69,3 +70,27 @@ const reportes = (ruta = '') => base('MS-REPORTES', `/api/v1/reportes${ruta}`);
 export const listarReportes = async (token) => pedir(await reportes(), { token });
 export const generarReporte = async (tipoReporte, token) => pedir(await reportes(), { metodo: 'POST', cuerpo: { tipoReporte }, token, tiempo: 30000 });
 export const descargarReporte = async (id, token) => descargar(await reportes(`/${id}/pdf`), token, `reporte-${id}.pdf`);
+
+// ---------- ms-clima ----------
+const clima = (ruta = '') => base('MS-CLIMA', `/api/v1/clima${ruta}`);
+
+// POST /consultar?eventoId&ciudad -> pide el pronostico a OpenWeather, lo guarda y, si pasa los umbrales,
+// marca el evento EN_RIESGO en ms-eventos. Solo ORGANIZADOR / ADMINISTRADOR.
+export const consultarClima = async (eventoId, ciudad, token) => {
+  const q = new URLSearchParams({ eventoId: String(eventoId), ciudad });
+  return pedir(await clima(`/consultar?${q}`), { metodo: 'POST', token, tiempo: 30000 });
+};
+// GET /evento/{id} -> ultimo pronostico guardado. Si aun no hay ninguno el servicio responde 404: se devuelve null.
+export const climaDeEvento = async (eventoId, token) => {
+  try {
+    return await pedir(await clima(`/evento/${eventoId}`), { token });
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
+  }
+};
+// GET /evento/{id}/umbrales -> { probabilidadLluviaMax (%), velocidadVientoMax (m/s) } (o los de por defecto)
+export const umbralesDeEvento = async (eventoId, token) => pedir(await clima(`/evento/${eventoId}/umbrales`), { token });
+// PUT /evento/{id}/umbrales -> cambia el % de lluvia y el viento a partir de los cuales el evento queda en riesgo
+export const guardarUmbrales = async (eventoId, { probabilidadLluviaMax, velocidadVientoMax }, token) =>
+  pedir(await clima(`/evento/${eventoId}/umbrales`), { metodo: 'PUT', cuerpo: { probabilidadLluviaMax, velocidadVientoMax }, token });

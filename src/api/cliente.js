@@ -97,7 +97,9 @@ async function hablar(url, { metodo = 'GET', cuerpo, token, tiempo = 15000 } = {
 
   if (!respuesta.ok) {
     if (respuesta.status === 401 && token) oyentes.noAutorizado.forEach((fn) => fn(datos?.message));
-    throw new ErrorApi(respuesta.status, datos?.message ?? `Error ${respuesta.status}`, datos?.detalles ?? [], datos?.error ?? null);
+    // Algunos micros (ms-clima) responden el error como texto plano en vez de JSON: si es corto, se muestra tal cual
+    const textoPlano = !datos && texto && texto.length < 300 && !texto.trim().startsWith('<') ? texto.trim() : null;
+    throw new ErrorApi(respuesta.status, datos?.message ?? textoPlano ?? `Error ${respuesta.status}`, datos?.detalles ?? [], datos?.error ?? null);
   }
   if (metodo !== 'GET') cambios += 1;
   if (token) oyentes.actividad.forEach((fn) => fn());
