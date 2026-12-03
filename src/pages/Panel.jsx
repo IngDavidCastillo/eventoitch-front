@@ -8,6 +8,7 @@ import useReservas from '../hooks/useReservas';
 import useDatos from '../hooks/useDatos';
 import Contador from '../components/Contador';
 import ClimaPanel from '../components/ClimaPanel';
+import ClimaActual from '../components/ClimaActual';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { listarUsuarios } from '../api/usuarios';
 import Icono from '../components/Icono';
@@ -225,6 +226,8 @@ export default function Panel() {
           </Boton>
         )}
       </div>
+
+      <ClimaActual className="mb-6" />
 
       {datos.error && !d ? (
         <Tarjeta>
