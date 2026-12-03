@@ -74,16 +74,26 @@ export const descargarReporte = async (id, token) => descargar(await reportes(`/
 // ---------- ms-clima ----------
 const clima = (ruta = '') => base('MS-CLIMA', `/api/v1/clima${ruta}`);
 
-// POST /consultar?eventoId&ciudad -> pide el pronostico a OpenWeather, lo guarda y, si pasa los umbrales,
-// marca el evento EN_RIESGO en ms-eventos. Solo ORGANIZADOR / ADMINISTRADOR.
+// POST /consultar?eventoId&ciudad -> pronostica cada dia del evento que aun no termina (eventos de varios dias
+// incluidos) y, si cualquier dia pasa un umbral, marca el evento EN_RIESGO en ms-eventos. Solo ORGANIZADOR / ADMINISTRADOR.
+// Responde { alertaRiesgo, mensaje, dias: [registro de clima por dia] }.
 export const consultarClima = async (eventoId, ciudad, token) => {
   const q = new URLSearchParams({ eventoId: String(eventoId), ciudad });
   return pedir(await clima(`/consultar?${q}`), { metodo: 'POST', token, tiempo: 30000 });
 };
-// GET /evento/{id} -> ultimo pronostico guardado. Si aun no hay ninguno el servicio responde 404: se devuelve null.
+// GET /evento/{id} -> el dia mas importante de la ultima consulta (el primero con alerta, si hay). Si aun no hay ninguno el servicio responde 404: se devuelve null.
 export const climaDeEvento = async (eventoId, token) => {
   try {
     return await pedir(await clima(`/evento/${eventoId}`), { token });
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
+  }
+};
+// GET /evento/{id}/dias -> todos los dias de la ultima consulta (ordenados por fecha). Sin consultas: null.
+export const diasDeEvento = async (eventoId, token) => {
+  try {
+    return await pedir(await clima(`/evento/${eventoId}/dias`), { token });
   } catch (err) {
     if (err?.status === 404) return null;
     throw err;
@@ -94,7 +104,13 @@ export const umbralesDeEvento = async (eventoId, token) => pedir(await clima(`/e
 // PUT /evento/{id}/umbrales -> cambia el % de lluvia y el viento a partir de los cuales el evento queda en riesgo
 export const guardarUmbrales = async (eventoId, { probabilidadLluviaMax, velocidadVientoMax }, token) =>
   pedir(await clima(`/evento/${eventoId}/umbrales`), { metodo: 'PUT', cuerpo: { probabilidadLluviaMax, velocidadVientoMax }, token });
-// GET /actual?ciudad -> clima de este momento (temperatura, sensacion termica, humedad, viento, presion...).
-// ms-clima lo guarda 10 minutos en memoria, asi que se puede pedir en cada visita al panel.
-export const climaActual = async (ciudad, token) =>
-  pedir(await clima(`/actual?${new URLSearchParams({ ciudad })}`), { token });
+// GET /actual?ciudad&lat&lon -> clima de este momento (temperatura, sensacion termica, humedad, viento, presion...).
+// Con lat/lon se pide el punto exacto. ms-clima lo guarda 10 minutos en memoria, asi que se puede pedir en cada visita.
+export const climaActual = async (ciudad, token, coordenadas) => {
+  const q = new URLSearchParams({ ciudad });
+  if (coordenadas) {
+    q.set('lat', String(coordenadas.lat));
+    q.set('lon', String(coordenadas.lon));
+  }
+  return pedir(await clima(`/actual?${q}`), { token });
+};

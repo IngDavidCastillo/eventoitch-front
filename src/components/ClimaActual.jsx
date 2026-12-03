@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import { climaActual } from '../api/misServicios';
-import { CIUDAD_CAMPUS, kmh, mensajeClima, primeraMayuscula } from '../utils/clima';
+import { CIUDAD_CAMPUS, COORDENADAS_CAMPUS, kmh, mensajeClima, primeraMayuscula } from '../utils/clima';
 import Icono from './Icono';
 import { Boton, Esqueleto, Globo } from './ui';
 
@@ -30,11 +30,15 @@ function resumen(c) {
   const g = (c.icono ?? '').slice(0, 2);
   let cielo;
   if (g === '11') cielo = 'Hay tormenta eléctrica en la zona';
-  else if (g === '09' || g === '10') cielo = 'Está lloviendo en la zona';
+  else if ((g === '09' || g === '10') && (c.lluviaUltimaHora ?? 0) < 0.3) cielo = 'Hay llovizna o lluvia muy ligera en la zona';
+  else if (g === '09' || g === '10') cielo = `Está lloviendo en la zona (${c.lluviaUltimaHora} mm en la última hora)`;
   else if ((c.nubosidad ?? 0) < 20) cielo = 'El cielo está principalmente despejado';
   else if ((c.nubosidad ?? 0) < 60) cielo = 'Hay nubes dispersas';
   else cielo = 'El cielo está mayormente nublado';
-  const rango = c.temperaturaMin != null && c.temperaturaMax != null ? ` Temperatura entre ${Math.round(c.temperaturaMin)}° y ${Math.round(c.temperaturaMax)}°.` : '';
+  const min = c.temperaturaMin != null ? Math.round(c.temperaturaMin) : null;
+  const max = c.temperaturaMax != null ? Math.round(c.temperaturaMax) : null;
+  // Si la minima y la maxima son iguales no aporta nada (OpenWeather a veces manda el mismo valor)
+  const rango = min != null && max != null && min !== max ? ` Temperatura entre ${min}° y ${max}°.` : '';
   return `${cielo}.${rango}`;
 }
 
@@ -57,7 +61,7 @@ function Dato({ titulo, ayuda, children }) {
 
 export default function ClimaActual({ className = '' }) {
   const { sesion } = useAuth();
-  const datos = useDatos(() => climaActual(CIUDAD_CAMPUS, sesion.token), [sesion.token], 'clima-actual');
+  const datos = useDatos(() => climaActual(CIUDAD_CAMPUS, sesion.token, COORDENADAS_CAMPUS), [sesion.token], 'clima-actual');
   const { recargar } = datos;
   const c = datos.datos;
 
@@ -110,7 +114,7 @@ export default function ClimaActual({ className = '' }) {
         <div>
           <p className="font-titulo font-semibold">El tiempo actual</p>
           <p className="text-xs text-white/70 tabular">
-            {hora(c.fechaMedicion)} · {c.ciudad}
+            {hora(c.fechaMedicion)} · Campus Chilpancingo · Fuente: {c.fuente ?? 'OpenWeather'}
           </p>
         </div>
         <div className="flex items-center gap-2">

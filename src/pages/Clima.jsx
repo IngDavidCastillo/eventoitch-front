@@ -8,9 +8,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import { listarEventos } from '../api/eventos';
-import { climaDeEvento, consultarClima, guardarUmbrales, umbralesDeEvento } from '../api/misServicios';
+import { consultarClima, diasDeEvento, guardarUmbrales, umbralesDeEvento } from '../api/misServicios';
 import { ROLES_QUE_RESERVAN } from '../utils/formato';
 import { textoFechas, textoHorario } from '../utils/eventos';
+import { diaSemana, fechaCorta } from '../utils/fechas';
 import {
   CIUDAD_CAMPUS,
   eventosProximos,
@@ -102,7 +103,7 @@ function Pronostico({ registro, umbral, cargando }) {
     <div className="px-5 pb-5 space-y-4">
       {registro.alertaRiesgo && (
         <Aviso tipo="aviso" titulo="Clima de riesgo">
-          El pronóstico llega a uno de los umbrales. ms-clima marcó el evento como «En riesgo» en eventos.
+          El pronóstico de este día llega a uno de los umbrales, así que el evento quedó marcado «En riesgo».
         </Aviso>
       )}
       <div className="flex flex-wrap items-center gap-4 rounded-xl bg-lienzo p-4">
@@ -118,10 +119,10 @@ function Pronostico({ registro, umbral, cargando }) {
             <Icono nombre="location_on" className="text-[16px]" /> {registro.ciudad}
           </p>
           <p className="flex items-center gap-1.5 tabular">
-            <Icono nombre="schedule" className="text-[16px]" /> Franja del {fechaHora(registro.fechaPronostico)}
+            <Icono nombre="schedule" className="text-[16px]" /> Franja más lluviosa: {fechaHora(registro.fechaPronostico)}
           </p>
           <p className="flex items-center gap-1.5 tabular">
-            <Icono nombre="water_drop" className="text-[16px]" /> {registro.lluviaMm ?? 0} mm esperados en 3 h
+            <Icono nombre="water_drop" className="text-[16px]" /> {registro.lluviaMm ?? 0} mm esperados en el horario
           </p>
         </div>
       </div>
@@ -146,10 +147,52 @@ function Pronostico({ registro, umbral, cargando }) {
         />
       </div>
       <p className="text-xs text-texto-2">
-        Consultado el {fechaHora(registro.fechaConsulta)} · Evento el {fechaHora(registro.fechaEvento)}
+        Consultado el {fechaHora(registro.fechaConsulta)} · Día del evento: {fechaHora(registro.fechaEvento)} · Se toma el peor valor de su horario
       </p>
     </div>
   );
+}
+
+// Fila de dias del evento (eventos de varios dias): cada uno con su icono, temperatura y % de lluvia
+function DiasEvento({ dias, elegido, onElegir }) {
+  return (
+    <div className="px-5 pb-4">
+      <p className="etiqueta text-texto-2 mb-2">Días del evento</p>
+      <div className="flex gap-2 overflow-x-auto scroll-fino pb-1">
+        {dias.map((d, i) => {
+          const dia = d.fechaEvento?.slice(0, 10);
+          const activo = i === elegido;
+          return (
+            <button
+              key={d.id ?? i}
+              type="button"
+              onClick={() => onElegir(i)}
+              aria-pressed={activo}
+              className={`relative shrink-0 w-[92px] rounded-lg border px-2 py-2.5 text-center transition-colors ${
+                activo ? 'border-marino bg-marino-tinte' : 'border-borde hover:bg-lienzo'
+              }`}
+            >
+              {d.alertaRiesgo && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-aviso" title="Supera un umbral" />}
+              <span className="block etiqueta text-[10px] text-texto-2">{dia ? diaSemana(dia) : '—'}</span>
+              <span className="block text-xs font-semibold text-texto tabular">{dia ? fechaCorta(dia).split(' ').slice(1).join(' ') : ''}</span>
+              <Icono nombre={iconoClima(d)} className={`text-[26px] mt-1 justify-center w-full ${d.alertaRiesgo ? 'text-aviso-texto' : 'text-marino'}`} />
+              <span className="block text-sm font-semibold text-texto tabular">{tienePronostico(d) ? grados(d.temperatura) : '—'}</span>
+              <span className="block text-[11px] text-texto-2 tabular">{tienePronostico(d) ? `Lluvia ${pct(d.probabilidadLluvia)}` : 'Sin datos'}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Dia que se muestra primero: el primero con alerta; si no, el primero con pronostico
+function diaInicial(dias) {
+  if (!dias?.length) return 0;
+  const alerta = dias.findIndex((d) => d.alertaRiesgo);
+  if (alerta >= 0) return alerta;
+  const conDatos = dias.findIndex(tienePronostico);
+  return conDatos >= 0 ? conDatos : 0;
 }
 
 // Umbrales: el % de lluvia y el viento a partir de los cuales el evento queda en riesgo
@@ -241,7 +284,12 @@ export default function Clima() {
   const avisar = (m) => setMensaje({ ...m, id: Date.now() });
 
   const eventos = useDatos(() => listarEventos({}, sesion.token), [], 'eventos-clima');
-  const registro = useDatos(() => (eventoId ? climaDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId]);
+  const registro = useDatos(() => (eventoId ? diasDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId]);
+  const dias = registro.datos ?? null;
+  const [elegido, setElegido] = useState(0);
+  // Al cambiar de evento o al llegar una consulta nueva, se muestra el dia mas importante
+  useEffect(() => setElegido(diaInicial(dias)), [dias]);
+  const dia = dias?.[Math.min(elegido, dias.length - 1)] ?? null;
   const umbral = useDatos(() => (eventoId ? umbralesDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId]);
 
   // Primero los proximos (los que se pueden pronosticar) y despues el resto
@@ -260,13 +308,11 @@ export default function Clima() {
     setConsultando(true);
     try {
       const nuevo = await consultarClima(eventoId, ciudad.trim(), sesion.token);
-      avisar(
-        !tienePronostico(nuevo)
-          ? { tipo: 'info', texto: nuevo?.condicionClimatica ?? 'No hay pronóstico disponible para este evento.' }
-          : nuevo.alertaRiesgo
-            ? { tipo: 'aviso', texto: 'Pronóstico guardado: el clima supera un umbral y el evento quedó en riesgo.' }
-            : { tipo: 'exito', texto: 'Pronóstico actualizado. El clima está dentro de los umbrales.' },
-      );
+      const conDatos = (nuevo?.dias ?? []).some(tienePronostico);
+      avisar({
+        tipo: nuevo?.alertaRiesgo ? 'aviso' : conDatos ? 'exito' : 'info',
+        texto: nuevo?.mensaje ?? 'Pronóstico actualizado.',
+      });
       registro.recargar();
       eventos.recargar(); // el estado del evento pudo cambiar a EN_RIESGO
     } catch (err) {
@@ -339,7 +385,7 @@ export default function Clima() {
             </Tarjeta>
           ) : (
             <div className="grid xl:grid-cols-3 gap-6">
-              <Tarjeta className="xl:col-span-2">
+              <Tarjeta className="xl:col-span-2 min-w-0">
                 <EncabezadoTarjeta
                   titulo={evento?.titulo ?? `Evento #${eventoId}`}
                   subtitulo={evento ? [textoFechas(evento), textoHorario(evento)].filter(Boolean).join(' · ') : 'Último pronóstico guardado'}
@@ -349,7 +395,10 @@ export default function Clima() {
                 {registro.error && !registro.datos ? (
                   <ErrorServicio servicio="El servicio de clima" mensaje={mensajeClima(registro.error)} onReintentar={registro.recargar} />
                 ) : (
-                  <Pronostico registro={registro.datos} umbral={umbral.datos} cargando={registro.cargando && !registro.datos} />
+                  <>
+                    {dias?.length > 1 && <DiasEvento dias={dias} elegido={elegido} onElegir={setElegido} />}
+                    <Pronostico registro={dia} umbral={umbral.datos} cargando={registro.cargando && !registro.datos} />
+                  </>
                 )}
               </Tarjeta>
               <Umbrales
@@ -369,7 +418,7 @@ export default function Clima() {
 
       <p className="mt-4 text-xs text-texto-2 flex items-center gap-1.5">
         <Icono nombre="info" className="text-[16px]" />
-        El pronóstico viene de OpenWeather y solo está disponible para eventos de los próximos 5 días.
+        El pronóstico viene de OpenWeather y cubre los próximos 5 días: en eventos de varios días se revisa cada día que falta.
         {eventoId && (
           <Link to="/eventos" className="font-semibold text-marino hover:underline ml-1">
             Ver eventos

@@ -3,6 +3,8 @@ import { hoyIso } from './fechas';
 
 // Ciudad por defecto para pedir el pronostico (formato de OpenWeather: "Ciudad,PAIS")
 export const CIUDAD_CAMPUS = 'Chilpancingo,MX';
+// Punto exacto del campus (ITCH, Chilpancingo, Gro.) para el clima actual: mas preciso que buscar por nombre
+export const COORDENADAS_CAMPUS = { lat: 17.5373, lon: -99.5223 };
 
 // Estados con los que ya no tiene caso pedir pronostico
 const CERRADOS = ['CANCELADO', 'FINALIZADO'];
