@@ -6,9 +6,25 @@ import useDatos from '../hooks/useDatos';
 import { AVISO_NOTIFICACIONES, marcarLeida, notificacionesDeUsuario } from '../api/misServicios';
 import { haceCuanto } from '../utils/fechas';
 import Icono from '../components/Icono';
-import { AvisoTemporal, Boton, ErrorServicio, EsqueletoTabla, Pestanas, Tarjeta, TituloPagina, Vacio } from '../components/ui';
+import { AvisoTemporal, Boton, ErrorServicio, EsqueletoTabla, Insignia, Pestanas, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 
 const ICONOS = { INSCRIPCION: 'how_to_reg', EMAIL: 'mail', SISTEMA: 'info' };
+
+// Por que medio llego el aviso. ms-notificaciones guarda correoEnviado: true si tambien salio
+// por correo; false si solo quedo aqui en el sistema (fallo el envio o el usuario no tenia correo).
+function MedioEnvio({ correoEnviado }) {
+  const [tono, icono, texto, ayuda] = correoEnviado
+    ? ['info', 'mail', 'Correo y sistema', 'Este aviso se envió a tu correo y también aparece aquí.']
+    : ['neutro', 'notifications', 'Solo sistema', 'Este aviso solo está aquí en el sistema; no se envió a tu correo.'];
+  return (
+    <span title={ayuda} className="inline-flex">
+      <Insignia tono={tono} className="normal-case">
+        <Icono nombre={icono} className="text-[14px]" />
+        {texto}
+      </Insignia>
+    </span>
+  );
+}
 
 // Algunos avisos (los de seguridad) llegan en HTML: <p>, <br> y acentos como &#243;.
 // Se pasan a texto normal; nunca se mete el HTML tal cual a la pagina.
@@ -112,6 +128,9 @@ export default function Notificaciones() {
                     </p>
                   </div>
                   <p className={`text-sm mt-1 whitespace-pre-line break-words ${n.leido ? 'text-tenue' : 'text-texto-2'}`}>{aTexto(n.mensaje)}</p>
+                  <div className="mt-2">
+                    <MedioEnvio correoEnviado={n.correoEnviado} />
+                  </div>
                 </div>
                 {!n.leido && (
                   <button
