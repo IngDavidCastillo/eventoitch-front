@@ -52,6 +52,11 @@ export async function misSolicitudes(usuarioId, token) {
   return pedir(`${await base()}/solicitudes/usuario/${usuarioId}`, { token });
 }
 
+// PATCH /inscripciones/solicitudes/{id}/cancelar -> el invitado o docente retira la suya mientras esta PENDIENTE
+export async function cancelarSolicitud(id, token) {
+  return pedir(`${await base()}/solicitudes/${id}/cancelar`, { metodo: 'PATCH', token });
+}
+
 // GET /inscripciones/solicitudes/pendientes (ORGANIZADOR, ADMINISTRADOR)
 export async function solicitudesPendientes(token) {
   return pedir(`${await base()}/solicitudes/pendientes`, { token });
