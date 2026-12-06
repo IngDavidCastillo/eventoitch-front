@@ -13,6 +13,7 @@ import ClimaActual from '../components/ClimaActual';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { listarUsuarios } from '../api/usuarios';
 import Icono from '../components/Icono';
+import Contador from '../components/Contador';
 import { Aviso, Boton, Indicador, EsqueletoTabla, Estado, ErrorServicio, EncabezadoTarjeta, Tarjeta, Vacio, Avatar } from '../components/ui';
 import { ROLES_QUE_RESERVAN, documento, folio, nombreCompleto, nombreEspacio, nombreEvento, nombreTipo, saludo } from '../utils/formato';
 import { estadoVisible, fechaCorta, fechaLarga, haceCuanto, horas, hoyIso, lunesDe, sumarDias, textoHoras } from '../utils/fechas';
