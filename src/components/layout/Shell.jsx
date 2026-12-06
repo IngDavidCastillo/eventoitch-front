@@ -1,5 +1,5 @@
-// Esqueleto de las pantallas privadas: menu lateral azul (escritorio), barra superior,
-// pie institucional y barra de pestanas abajo en celular. Tambien abre el panel "Nueva reserva"
+// Esqueleto de las pantallas privadas, como en los disenos de Stitch: barra de vidrio flotante arriba
+// (marca, ruta, servicios, avisos, tema y perfil), pie institucional y un dock de vidrio flotante abajo. Tambien abre el panel "Nueva reserva"
 // desde cualquier pantalla con useNuevaReserva().
 import { Suspense, createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -8,7 +8,6 @@ import { ROLES_QUE_RESERVAN, nombreCompleto, nombreTipo } from '../../utils/form
 import Icono from '../Icono';
 import { Avatar, Boton, Modal } from '../ui';
 import { preferencia } from '../../utils/preferencias';
-import Marca from './Marca';
 import BotonTema from '../BotonTema';
 import IndicadorServicios from '../IndicadorServicios';
 import CampanaNotificaciones from '../CampanaNotificaciones';
@@ -16,7 +15,6 @@ import BarraCarga from '../BarraCarga';
 import NuevaReserva from '../../pages/NuevaReserva';
 
 const ReservaContext = createContext(null);
-const CLAVE_MENU = 'eventoitch-menu-cerrado';
 export const useNuevaReserva = () => useContext(ReservaContext);
 
 const MENU = [
@@ -38,115 +36,38 @@ const MENU = [
 
 const TITULOS = { '/panel': 'Panel principal', '/agenda': 'Agenda', '/reservas': 'Reservas', '/usuarios': 'Usuarios', '/perfil': 'Mi perfil', '/categorias': 'Categorías', '/espacios': 'Espacios', '/eventos': 'Eventos', '/inscripciones': 'Mis inscripciones', '/inscritos': 'Inscritos', '/pase-lista': 'Pase de lista', '/constancias': 'Constancias', '/notificaciones': 'Notificaciones', '/reportes': 'Reportes', '/clima': 'Clima' };
 
-function MenuLateral({ onNueva, cerrado }) {
-  const { sesion, cerrarSesion } = useAuth();
-  const navigate = useNavigate();
-  const reserva = ROLES_QUE_RESERVAN.includes(sesion.rol);
-  const item = ({ isActive }) =>
-    `relative flex items-center gap-3 h-10 px-3 rounded-lg text-sm transition-colors ${cerrado ? 'justify-center' : ''} ${isActive ? 'bg-[var(--menu-activo-bg)] text-[var(--menu-activo-texto)] font-semibold' : 'text-[var(--menu-texto-2)] hover:text-[var(--menu-texto)] hover:bg-[var(--menu-hover-bg)]'}`;
-
-  return (
-    <aside className={`hidden lg:flex fixed inset-y-0 left-0 flex-col menu-lateral text-[var(--menu-texto)] z-30 border-r border-[var(--menu-borde)] transition-[width] duration-200 ${cerrado ? 'w-[76px]' : 'w-[260px]'}`}>
-      <div className={`h-16 flex items-center border-b border-[var(--menu-borde)] ${cerrado ? 'justify-center' : 'px-5'}`}>
-        <Marca menu compacto={cerrado} />
-      </div>
-      <div className={`flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-6 ${cerrado ? 'p-3' : 'p-4'}`}>
-        {reserva &&
-          (cerrado ? (
-            <button
-              type="button"
-              onClick={onNueva}
-              title="Nueva reserva"
-              aria-label="Nueva reserva"
-              className="h-10 w-full grid place-items-center rounded-lg bg-oro text-marino hover:brightness-105"
-            >
-              <Icono nombre="add" className="text-[22px]" />
-            </button>
-          ) : (
-            // Boton dorado solido (el tinte claro de variante="oro" se veia deslavado sobre el azul de la barra)
-            <button
-              type="button"
-              onClick={onNueva}
-              className="group relative h-10 w-full overflow-hidden rounded-lg bg-gradient-to-b from-oro-claro to-oro text-marino-noche text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(201,162,115,0.7)] ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-px hover:shadow-[0_10px_24px_-8px_rgba(201,162,115,0.9)] active:translate-y-0"
-            >
-              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full" aria-hidden="true" />
-              <span className="relative flex items-center justify-center gap-2">
-                <span className="grid size-5 place-items-center rounded-full bg-marino-noche/15 transition-transform duration-300 group-hover:rotate-90">
-                  <Icono nombre="add" className="text-[18px]" />
-                </span>
-                Nueva reserva
-              </span>
-            </button>
-          ))}
-        <nav className="flex flex-col gap-1">
-          {MENU.filter((m) => !m.roles || m.roles.includes(sesion.rol)).map((m) => (
-            <NavLink key={m.a} to={m.a} className={item} title={cerrado ? m.texto : undefined} aria-label={cerrado ? m.texto : undefined}>
-              {({ isActive }) => (
-                <>
-                  {isActive && <span className={`absolute top-2 bottom-2 w-1 rounded-r bg-oro ${cerrado ? '-left-3' : '-left-4'}`} />}
-                  <Icono nombre={m.icono} className="text-[20px]" relleno={isActive} />
-                  {!cerrado && m.texto}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-        <div>
-          {!cerrado && <p className="etiqueta text-[var(--menu-label)] px-3 mb-2">Mi cuenta</p>}
-          <nav className="flex flex-col gap-1">
-            <NavLink to="/perfil" className={item} title={cerrado ? 'Mi perfil' : undefined} aria-label={cerrado ? 'Mi perfil' : undefined}>
-              <Icono nombre="person" className="text-[20px]" />
-              {!cerrado && 'Mi perfil'}
-            </NavLink>
-            <button
-              onClick={async () => {
-                await cerrarSesion();
-                navigate('/login');
-              }}
-              title={cerrado ? 'Cerrar sesión' : undefined}
-              aria-label={cerrado ? 'Cerrar sesión' : undefined}
-              className={`flex items-center gap-3 h-10 px-3 rounded-lg text-sm text-[var(--menu-texto-2)] hover:text-[var(--menu-texto)] hover:bg-[var(--menu-hover-bg)] ${cerrado ? 'justify-center' : ''}`}
-            >
-              <Icono nombre="logout" className="text-[20px]" />
-              {!cerrado && 'Cerrar sesión'}
-            </button>
-          </nav>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
+// Barra de arriba: una "pildora" de vidrio que flota sobre el contenido (sticky, con margen arriba)
 function BarraSuperior() {
   const { sesion, perfil } = useAuth();
   const { pathname } = useLocation();
   return (
-    <header className="sticky top-0 z-20 h-16 bg-superficie/55 backdrop-blur-2xl backdrop-saturate-150 border-b border-borde flex items-center gap-4 px-4 md:px-8">
-      <div className="hidden md:block">
-        <Marca />
-      </div>
-      <div className="md:hidden">
-        <Marca compacto />
-      </div>
-      <nav aria-label="Ruta" className="hidden md:flex items-center gap-2 text-sm">
-        <Link to="/panel" className="text-texto-2 hover:text-texto">
-          Inicio
+    <header className="sticky top-3 z-30 px-3 md:px-6">
+      <div className="vidrio max-w-[1440px] mx-auto h-14 rounded-full pl-2 pr-2 md:pl-3 flex items-center gap-3 md:gap-4">
+        <Link to="/panel" className="flex items-center gap-2.5 shrink-0 rounded-full pr-1" aria-label="EventoITCH, ir al inicio">
+          <img src="/img/logo-icono.png" alt="" width={36} height={36} className="size-9 rounded-full ring-1 ring-borde shadow-sm" />
+          <span className="hidden sm:block font-titulo font-semibold text-[16px] text-marino">EventoITCH</span>
         </Link>
-        <Icono nombre="chevron_right" className="text-[16px] text-tenue" />
-        <span className="font-semibold text-texto">{TITULOS[pathname] ?? 'EventoITCH'}</span>
-      </nav>
-      <p className="md:hidden font-titulo font-semibold text-texto">{TITULOS[pathname]}</p>
-      <div className="ml-auto flex items-center gap-3">
-        <IndicadorServicios />
-        <CampanaNotificaciones />
-        <BotonTema />
-        <Link to="/perfil" className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-borde-suave">
-          <div className="hidden sm:block text-right leading-tight">
-            <p className="text-sm font-semibold text-texto">{perfil ? nombreCompleto(perfil) : '...'}</p>
-            <p className="etiqueta text-[10px] text-oro">{nombreTipo(sesion.rol)}</p>
-          </div>
-          <Avatar perfil={perfil} />
-        </Link>
+        <nav aria-label="Ruta" className="hidden md:flex items-center gap-1.5 text-sm min-w-0">
+          <Icono nombre="chevron_right" className="text-[16px] text-tenue" />
+          <Link to="/panel" className="text-texto-2 hover:text-texto">
+            Inicio
+          </Link>
+          <Icono nombre="chevron_right" className="text-[16px] text-tenue" />
+          <span className="font-semibold text-texto truncate">{TITULOS[pathname] ?? 'EventoITCH'}</span>
+        </nav>
+        <p className="md:hidden font-titulo font-semibold text-texto truncate">{TITULOS[pathname]}</p>
+        <div className="barra-iconos ml-auto flex items-center gap-1.5 sm:gap-2">
+          <IndicadorServicios />
+          <CampanaNotificaciones />
+          <BotonTema />
+          <Link to="/perfil" className="flex items-center gap-2.5 rounded-full pl-1 pr-1 sm:pl-3 py-1 hover:bg-white/40 transition-colors" title="Mi perfil">
+            <div className="hidden lg:block text-right leading-tight">
+              <p className="text-sm font-semibold text-texto">{perfil ? nombreCompleto(perfil) : '...'}</p>
+              <p className="etiqueta text-[10px] text-oro">{nombreTipo(sesion.rol)}</p>
+            </div>
+            <Avatar perfil={perfil} className="ring-2 ring-white/80 shadow-sm" />
+          </Link>
+        </div>
       </div>
     </header>
   );
@@ -198,7 +119,7 @@ function BarraCelular({ onNueva }) {
         <button
           onClick={onNueva}
           aria-label="Nueva reserva"
-          className="fixed z-30 right-4 bottom-20 lg:bottom-28 h-12 pl-4 pr-5 rounded-full bg-marino text-white shadow-lg flex items-center gap-2 text-sm font-semibold"
+          className="fixed z-30 right-4 bottom-24 lg:bottom-28 h-12 pl-4 pr-5 rounded-full bg-gradient-to-b from-marino-osc to-marino text-white shadow-[0_12px_28px_-10px_rgba(27,57,106,0.7)] ring-1 ring-white/25 flex items-center gap-2 text-sm font-semibold transition-transform hover:-translate-y-0.5"
         >
           <Icono nombre="add" className="text-[20px]" />
           Nueva reserva
@@ -208,7 +129,7 @@ function BarraCelular({ onNueva }) {
       {/* Escritorio: dock de vidrio flotante con TODAS las opciones del rol */}
       <nav
         aria-label="Navegación"
-        className="hidden lg:flex fixed z-30 bottom-5 left-1/2 -translate-x-1/2 max-w-[94vw] items-center gap-1 px-2 h-[72px] rounded-2xl vidrio overflow-x-auto scroll-fino"
+        className="hidden lg:flex fixed z-30 bottom-4 left-1/2 -translate-x-1/2 max-w-[94vw] items-center gap-1 px-2 py-2 rounded-full vidrio overflow-x-auto scroll-fino"
       >
         {itemsEscritorio.map((t) => (
           <NavLink
@@ -216,14 +137,14 @@ function BarraCelular({ onNueva }) {
             to={t.a}
             title={t.corto}
             className={({ isActive }) =>
-              `shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[64px] px-2 h-14 rounded-xl text-[11px] font-medium whitespace-nowrap transition-colors ${
-                isActive ? 'bg-marino/12 text-marino' : 'text-texto-2 hover:text-texto hover:bg-black/5'
+              `shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[60px] px-3 py-1.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-all duration-200 ${
+                isActive ? 'dock-activo text-marino' : 'text-texto-2 hover:text-marino hover:-translate-y-0.5'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <Icono nombre={t.icono} className="text-[22px]" relleno={isActive} />
+                <Icono nombre={t.icono} className="text-[21px]" relleno={isActive} />
                 {t.corto}
               </>
             )}
@@ -236,7 +157,7 @@ function BarraCelular({ onNueva }) {
             navigate('/login');
           }}
           title="Cerrar sesión"
-          className="shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[64px] px-2 h-14 rounded-xl text-[11px] font-medium whitespace-nowrap text-texto-2 hover:text-peligro-texto hover:bg-peligro-tinte/60 transition-colors"
+          className="shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[60px] px-3 py-1.5 rounded-full text-[11px] font-medium whitespace-nowrap text-texto-2 hover:text-peligro-texto hover:-translate-y-0.5 transition-all duration-200"
         >
           <Icono nombre="logout" className="text-[22px]" />
           Salir
@@ -244,9 +165,9 @@ function BarraCelular({ onNueva }) {
       </nav>
 
       {/* Celular: 4 pestañas fijas + Más */}
-      <nav className="lg:hidden fixed z-30 bottom-0 inset-x-0 h-16 bg-superficie/70 backdrop-blur-2xl backdrop-saturate-200 border-t border-white/50 grid grid-cols-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      <nav aria-label="Navegación" className="lg:hidden fixed z-30 bottom-3 inset-x-3 mx-auto max-w-md p-1.5 rounded-full vidrio grid grid-cols-5 gap-0.5">
         {tabs.map((t) => (
-          <NavLink key={t.a} to={t.a} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${isActive ? 'text-marino' : 'text-texto-2'}`}>
+          <NavLink key={t.a} to={t.a} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[11px] font-medium transition-all ${isActive ? 'dock-activo text-marino' : 'text-texto-2'}`}>
             {({ isActive }) => (
               <>
                 <Icono nombre={t.icono} className="text-[22px]" relleno={isActive} />
@@ -259,7 +180,7 @@ function BarraCelular({ onNueva }) {
           type="button"
           onClick={() => setMas(true)}
           aria-label="Más opciones"
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${enExtra ? 'text-marino' : 'text-texto-2'}`}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[11px] font-medium ${enExtra ? 'dock-activo text-marino' : 'text-texto-2'}`}
         >
           <Icono nombre="menu" className="text-[22px]" />
           Más
@@ -433,7 +354,7 @@ export default function Shell({ children }) {
     <ReservaContext.Provider value={valor}>
       <div className="min-h-screen">
         <BarraCarga />
-        <div className="flex flex-col min-h-screen pb-20 lg:pb-24 overflow-x-clip">
+        <div className="flex flex-col min-h-screen pb-24 lg:pb-28 overflow-x-clip">
           <BarraSuperior />
           <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 md:py-8">
             <AvisoDosPasos />
