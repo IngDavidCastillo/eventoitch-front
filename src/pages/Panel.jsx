@@ -44,9 +44,9 @@ function Kpi({ titulo, valor, detalle, chip, cargando }) {
 
 // Nivel de cada espacio: decide el color de su barra
 const NIVELES = [
-  { clave: 'alta', min: 70, nombre: 'Alta demanda (70% o más)', degradado: 'linear-gradient(90deg, var(--color-marino) 0%, var(--color-info) 100%)', texto: 'text-marino' },
-  { clave: 'media', min: 35, nombre: 'Demanda media', degradado: 'linear-gradient(90deg, var(--color-info) 0%, #67e3f9 100%)', texto: 'text-info-texto' },
-  { clave: 'baja', min: 0, nombre: 'Poca demanda', degradado: 'linear-gradient(90deg, var(--color-exito) 0%, #a6f4c5 100%)', texto: 'text-exito-texto' },
+  { clave: 'alta', min: 70, nombre: 'Alta demanda (70% o más)', degradado: 'linear-gradient(90deg, var(--color-marino) 0%, var(--color-info) 100%)', degradadoVertical: 'linear-gradient(0deg, var(--color-marino) 0%, var(--color-info) 100%)', texto: 'text-marino' },
+  { clave: 'media', min: 35, nombre: 'Demanda media', degradado: 'linear-gradient(90deg, var(--color-info) 0%, #67e3f9 100%)', degradadoVertical: 'linear-gradient(0deg, var(--color-info) 0%, #67e3f9 100%)', texto: 'text-info-texto' },
+  { clave: 'baja', min: 0, nombre: 'Poca demanda', degradado: 'linear-gradient(90deg, var(--color-exito) 0%, #a6f4c5 100%)', degradadoVertical: 'linear-gradient(0deg, var(--color-exito) 0%, #a6f4c5 100%)', texto: 'text-exito-texto' },
 ];
 const nivelDe = (pct) => NIVELES.find((n) => pct >= n.min);
 
@@ -149,53 +149,78 @@ function Ocupacion({ espacios, reservas, servidor }) {
         </div>
       </div>
 
-      <ul className="escalonado space-y-0.5">
-        {filas.map(({ e, hrs, pct, mant }, i) => {
-          const nivel = nivelDe(pct);
-          const retraso = `${200 + i * 110}ms`;
-          return (
-            <li key={e.id} className="group rounded-xl px-2 py-2.5 -mx-2 transition-colors hover:bg-lienzo">
-              <div className="flex items-center gap-3">
+      {/* Grafica vertical: una columna por espacio que crece desde abajo */}
+      <div className="relative">
+        {/* Lineas guia de 25 en 25 % */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[220px]" aria-hidden="true">
+          {[100, 75, 50, 25, 0].map((v) => (
+            <div key={v} className="absolute inset-x-0 flex items-center gap-2" style={{ bottom: `${v}%` }}>
+              <span className="w-8 shrink-0 text-right text-[10px] tabular text-tenue translate-y-1/2">{v}%</span>
+              <span className={`h-px flex-1 translate-y-1/2 ${v === 0 ? 'bg-borde' : 'border-t border-dashed border-borde/70'}`} />
+            </div>
+          ))}
+          {/* Linea de alta demanda (70%) */}
+          <div className="absolute inset-x-0 flex items-center pl-10" style={{ bottom: '70%' }}>
+            <span className="h-px flex-1 translate-y-1/2 bg-oro/60" />
+            <span className="translate-y-1/2 rounded-full bg-oro-tinte border border-oro-borde px-1.5 text-[10px] font-semibold text-oro-texto">70%</span>
+          </div>
+        </div>
+
+        <ul className="relative flex gap-3 pl-10 overflow-x-auto scroll-fino pb-1">
+          {filas.map(({ e, hrs, pct, mant }, i) => {
+            const nivel = nivelDe(pct);
+            const retraso = `${250 + i * 120}ms`;
+            const alto = hrs > 0 ? Math.max(pct, 3) : 0;
+            return (
+              <li key={e.id} className="group flex-1 min-w-[76px] max-w-[120px] flex flex-col items-center">
+                <div className="relative h-[220px] w-full flex items-end justify-center">
+                  {mant ? (
+                    <div className="rayado h-full w-11 rounded-t-xl bg-borde-suave border border-dashed border-borde grid place-items-center">
+                      <Icono nombre="construction" className="text-[20px] text-tenue" />
+                    </div>
+                  ) : (
+                    <>
+                      {/* Etiqueta con el % que sube junto con la columna */}
+                      <span
+                        className="columna-etiqueta absolute z-[1] left-1/2 -translate-x-1/2 mb-1.5 rounded-md bg-superficie px-1.5 py-0.5 text-xs font-bold tabular shadow-sm ring-1 ring-borde whitespace-nowrap"
+                        style={{ bottom: listo ? `${alto}%` : '0%', transitionDelay: retraso }}
+                      >
+                        <span className={nivel.texto}>
+                          <Contador valor={`${pct}%`} />
+                        </span>
+                      </span>
+                      {/* Fondo de la columna (hasta 100%) */}
+                      <div className="absolute bottom-0 h-full w-11 rounded-t-xl bg-borde-suave/70" />
+                      <div
+                        className="columna-ocupacion relative w-11 rounded-t-xl overflow-hidden transition-[filter] duration-300 group-hover:brightness-110"
+                        style={{ height: listo ? `${alto}%` : '0%', background: nivel.degradadoVertical, transitionDelay: retraso }}
+                      >
+                        {hrs > 0 && <span className="destello-columna" style={{ animationDelay: `calc(${retraso} + 1.3s)` }} />}
+                      </div>
+                      {/* Detalle al pasar el mouse */}
+                      <span className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 rounded-lg bg-marino-noche px-2.5 py-1.5 text-[11px] text-white shadow-lg opacity-0 transition-opacity duration-200 group-hover:opacity-100 whitespace-nowrap z-10">
+                        {textoHoras(hrs)} de {HORAS_HABILES} h
+                      </span>
+                    </>
+                  )}
+                </div>
                 <ImagenEspacio
                   servidor={servidor}
                   espacio={e}
-                  className={`size-11 rounded-xl ring-1 ring-borde transition-transform duration-300 group-hover:scale-110 ${mant ? 'grayscale opacity-60' : ''}`}
+                  className={`mt-3 size-10 rounded-full ring-2 ring-superficie shadow transition-transform duration-300 group-hover:scale-110 ${mant ? 'grayscale opacity-60' : ''}`}
+                  icono="text-[18px]"
                 />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className={`text-sm font-semibold truncate ${mant ? 'text-tenue' : 'text-texto'}`}>
-                      {e.nombre}
-                      {e.capacidad && <span className="text-xs text-texto-2 font-normal"> · {e.capacidad} pers.</span>}
-                    </p>
-                    {mant ? (
-                      <Estado valor="MANTENIMIENTO" punto={false} />
-                    ) : (
-                      <p className="text-xs tabular text-texto-2 shrink-0 whitespace-nowrap">
-                        {textoHoras(hrs)} <span className="text-tenue">de {HORAS_HABILES} h</span>
-                        <b className={`ml-2 text-sm ${nivel.texto}`}>
-                          <Contador valor={`${pct}%`} />
-                        </b>
-                      </p>
-                    )}
-                  </div>
-                  <div className={`relative mt-2 h-2.5 rounded-full overflow-hidden transition-[height] duration-300 group-hover:h-3.5 ${mant ? 'rayado bg-borde-suave' : 'bg-borde-suave'}`}>
-                    {!mant && (
-                      <div
-                        className="barra-ocupacion absolute inset-y-0 left-0 rounded-full overflow-hidden"
-                        style={{ width: listo ? `${hrs > 0 ? Math.max(pct, 3) : 0}%` : '0%', background: nivel.degradado, transitionDelay: retraso }}
-                      >
-                        {hrs > 0 && <span className="destello-barra" style={{ animationDelay: `calc(${retraso} + 1.1s)` }} />}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                <p className={`mt-1.5 w-full text-center text-xs font-semibold leading-tight line-clamp-2 ${mant ? 'text-tenue' : 'text-texto'}`} title={e.nombre}>
+                  {e.nombre}
+                </p>
+                <p className="text-[11px] text-texto-2 tabular">{mant ? 'Mantenimiento' : textoHoras(hrs)}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
-      <div className="mt-4 pt-4 border-t border-borde flex flex-wrap gap-x-5 gap-y-2 text-xs text-texto-2">
+      <div className="mt-5 pt-4 border-t border-borde flex flex-wrap gap-x-5 gap-y-2 text-xs text-texto-2">
         {NIVELES.map((n) => (
           <span key={n.clave} className="flex items-center gap-1.5">
             <span className="h-2 w-5 rounded-full" style={{ background: n.degradado }} /> {n.nombre}

@@ -201,6 +201,19 @@ html.tema-transicion, html.tema-transicion * {
   box-shadow: 0 0 12px -2px color-mix(in srgb, var(--color-info) 55%, transparent);
 }
 :root[data-movimiento="reducido"] .destello-barra { display: none; }
+.columna-ocupacion {
+  height: 0;
+  transition: height 1.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s;
+  box-shadow: 0 -6px 18px -6px color-mix(in srgb, var(--color-info) 55%, transparent);
+}
+.columna-etiqueta { transition: bottom 1.3s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes destello-vertical { 0% { transform: translateY(120%); } 60%, 100% { transform: translateY(-320%); } }
+.destello-columna {
+  position: absolute; inset: auto 0 0 0; height: 40%;
+  background: linear-gradient(0deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: destello-vertical 3.4s ease-in-out infinite both;
+}
+:root[data-movimiento="reducido"] .destello-columna { display: none; }
 .anillo-avance { transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
 @keyframes destello { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(320%); } }
 .destello-barra {
@@ -212,8 +225,8 @@ html.tema-transicion, html.tema-transicion * {
 /* Quien pidio menos movimiento en su sistema no ve animaciones */
 @media (prefers-reduced-motion: reduce) {
   .esqueleto, .aparecer, .escalonado > *, .barra-carga > span { animation: none !important; }
-  .destello-barra { display: none; }
-  .barra-ocupacion, .anillo-avance { transition: none !important; }
+  .destello-barra, .destello-columna { display: none; }
+  .barra-ocupacion, .anillo-avance, .columna-ocupacion, .columna-etiqueta { transition: none !important; }
 }
 
 /* Preferencias de Mi perfil (ver utils/preferencias.js): letra mas grande y sin animaciones.
