@@ -52,12 +52,61 @@ function vacio(inicial) {
   };
 }
 
+// Linea del dia de 07:00 a 21:00: el horario elegido (verde si esta libre, rojo si choca), las reservas con las que
+// choca en gris y el margen de preparacion rayado. Solo para un dia.
+function LineaDia({ inicio, fin, conflictos, margen }) {
+  // Rango de 07:00 a 21:00; se abre si el horario elegido o algun choque cae fuera
+  const usadas = [inicio, fin, ...conflictos.flatMap((c) => [c.horaInicio, c.horaFin])].filter(Boolean).map(minutos);
+  const DE = Math.min(7 * 60, Math.floor(Math.max(0, Math.min(...usadas) - margen) / 60) * 60);
+  const A = Math.max(21 * 60, Math.min(24 * 60, Math.ceil((Math.max(...usadas) + margen) / 60) * 60));
+  const marcas = Array.from({ length: 6 }, (_, i) => {
+    const t = Math.round((DE + ((A - DE) * i) / 5) / 60) * 60;
+    return `${String(Math.min(23, Math.floor(t / 60))).padStart(2, '0')}:${t >= 24 * 60 ? '59' : '00'}`;
+  });
+  const pos = (h) => `${Math.min(100, Math.max(0, ((minutos(h) - DE) / (A - DE)) * 100))}%`;
+  const ancho = (a, b) => `${Math.max(0.8, ((Math.min(minutos(b), A) - Math.max(minutos(a), DE)) / (A - DE)) * 100)}%`;
+  const conMargen = (h, m) => {
+    const t = Math.min(Math.max(minutos(h) + m, 0), 23 * 60 + 59);
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  };
+  const choca = conflictos.length > 0;
+  return (
+    <div className="vidrio-sutil rounded-2xl p-4 mb-3">
+      <div className="relative h-10 rounded-xl bg-borde-suave/70 overflow-hidden">
+        {conflictos.map((c) => (
+          <span key={'m' + c.id} className="absolute inset-y-0 rayado bg-borde/40" style={{ left: pos(conMargen(c.horaInicio, -margen)), width: ancho(conMargen(c.horaInicio, -margen), conMargen(c.horaFin, margen)) }} />
+        ))}
+        {conflictos.map((c) => (
+          <span key={c.id} className="absolute inset-y-1 rounded-lg bg-tenue/70" style={{ left: pos(c.horaInicio), width: ancho(c.horaInicio, c.horaFin) }} title={`${c.horaInicio} – ${c.horaFin}`} />
+        ))}
+        {minutos(fin) > minutos(inicio) && (
+          <span
+            className={`absolute inset-y-1 rounded-lg border-2 shadow-md aparecer ${choca ? 'border-peligro bg-peligro/30' : 'border-exito bg-exito/30'}`}
+            style={{ left: pos(inicio), width: ancho(inicio, fin) }}
+          />
+        )}
+      </div>
+      <div className="flex justify-between mt-1.5 text-[10px] text-tenue font-mono">
+        {marcas.map((h, i) => (
+          <span key={i}>{h}</span>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11px] text-texto-2">
+        <span className="flex items-center gap-1.5"><span className={`size-2.5 rounded-sm ${choca ? 'bg-peligro' : 'bg-exito'}`} /> Tu horario</span>
+        {choca && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-tenue" /> Ocupado</span>}
+        {choca && margen > 0 && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm rayado border border-borde" /> Preparación ({margen} min)</span>}
+      </div>
+    </div>
+  );
+}
+
 function Seccion({ numero, titulo, extra, children }) {
   return (
     <section className="mb-7">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h3 className="etiqueta text-texto">
-          {numero}. {titulo}
+        <h3 className="flex items-center gap-2.5 font-titulo text-[15px] font-semibold text-texto">
+          <span className="size-7 rounded-full bg-marino text-white grid place-items-center text-xs shadow-md">{numero}</span>
+          {titulo}
         </h3>
         {extra}
       </div>
@@ -282,12 +331,12 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
                       disabled={mant}
                       onClick={() => cambiar('espacioId', e.id)}
                       aria-pressed={sel}
-                      className={`group text-left rounded-xl border-2 overflow-hidden transition-all duration-200 ${
+                      className={`group text-left rounded-2xl border-2 overflow-hidden transition-all duration-200 ${
                         mant
                           ? 'border-dashed border-aviso-borde bg-aviso-tinte/40 cursor-not-allowed'
                           : sel
-                            ? 'border-marino bg-marino-tinte/40 shadow-[0_8px_20px_-10px_rgba(27,57,106,0.55)]'
-                            : 'border-borde hover:border-tenue hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-12px_rgba(16,24,40,0.35)]'
+                            ? 'border-marino bg-marino-tinte/50 ring-4 ring-marino-tinte shadow-md'
+                            : 'vidrio-sutil elevar !border-2 hover:!border-tenue'
                       }`}
                     >
                       {/* Foto del espacio (la que se sube en ms-espacios); sin foto, el icono de su tipo */}
@@ -316,7 +365,7 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
                         )}
                       </div>
                       <div className="flex items-center gap-2.5 p-3">
-                        <span className={`size-8 shrink-0 rounded-lg grid place-items-center ${mant ? 'bg-aviso-tinte text-aviso-texto' : 'bg-marino-tinte text-marino'}`}>
+                        <span className={`size-8 shrink-0 rounded-xl grid place-items-center ${mant ? 'bg-aviso-tinte text-aviso-texto' : 'bg-marino-tinte text-marino'}`}>
                           <Icono nombre={iconoEspacio(e.tipo)} className="text-[18px]" />
                         </span>
                         <div className="flex-1 min-w-0">
@@ -332,11 +381,11 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
           </Seccion>
 
           <Seccion numero={3} titulo="Fecha y horario">
-            <div className="rounded-xl border border-borde bg-lienzo p-4 space-y-4">
+            <div className="vidrio-sutil rounded-2xl p-4 space-y-4">
               {!moviendo && (
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-texto flex items-center gap-2">
-                    Reservar varios días <span className="rounded bg-marino px-1.5 py-0.5 text-[10px] font-semibold text-white">MULTIDÍA</span>
+                    Reservar varios días <span className="rounded-full bg-marino px-2 py-0.5 text-[10px] font-semibold text-white">MULTIDÍA</span>
                   </span>
                   <Interruptor activo={form.variosDias} onChange={(v) => cambiar('variosDias', v)} etiqueta="Reservar varios días" />
                 </div>
@@ -378,7 +427,7 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
                       key={r.texto}
                       type="button"
                       onClick={() => setForm((f) => ({ ...f, horaInicio: ini, horaFin: fin }))}
-                      className={`h-8 px-3 rounded-md border text-xs font-medium ${activo ? 'bg-marino border-marino text-white' : 'bg-superficie border-borde text-texto-2 hover:text-texto'}`}
+                      className={`h-8 px-3.5 rounded-full border text-xs font-medium transition-all ${activo ? 'bg-marino border-marino text-white shadow-md' : 'bg-superficie/60 border-borde text-texto-2 hover:text-texto hover:-translate-y-px'}`}
                     >
                       {r.texto}
                     </button>
@@ -400,7 +449,7 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
             }
           >
             {!form.espacioId ? (
-              <p className="text-sm text-texto-2 rounded-xl border border-dashed border-borde p-4 text-center">Elige un espacio para revisar su disponibilidad.</p>
+              <p className="text-sm text-texto-2 rounded-2xl border border-dashed border-borde p-4 text-center">Elige un espacio para revisar su disponibilidad.</p>
             ) : revision.cargando || revision.dias.length !== dias.length ? (
               <div className="space-y-2">
                 {dias.slice(0, 4).map((d) => (
@@ -420,9 +469,12 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
                     Entre reservas del mismo espacio se dejan {margen} min para preparar la sala.
                   </p>
                 )}
+                {dias.length === 1 && revision.dias[0] && !revision.dias[0].error && horarioOk && (
+                  <LineaDia inicio={form.horaInicio} fin={form.horaFin} conflictos={revision.dias[0].conflictos ?? []} margen={margen} />
+                )}
                 <ul className="space-y-2 max-h-72 overflow-y-auto scroll-fino pr-1">
                   {revision.dias.map((d) => (
-                    <li key={d.fecha} className={`rounded-xl border px-4 py-3 ${d.conflictos?.length ? 'border-peligro-borde bg-peligro-tinte' : d.error ? 'border-aviso-borde bg-aviso-tinte' : 'border-borde'}`}>
+                    <li key={d.fecha} className={`aparecer rounded-2xl border px-4 py-3 ${d.conflictos?.length ? 'border-peligro-borde bg-peligro-tinte' : d.error ? 'border-aviso-borde bg-aviso-tinte' : 'vidrio-sutil'}`}>
                       <div className="flex items-center gap-3 text-sm">
                         <Icono
                           nombre={d.conflictos?.length ? 'cancel' : d.error ? 'warning' : 'check_circle'}

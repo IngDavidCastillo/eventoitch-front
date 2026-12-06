@@ -49,7 +49,7 @@ function Medidor({ icono, titulo, valor, texto, umbral, textoUmbral, maximo }) {
   const marca = maximo ? Math.min(100, Math.round(((umbral ?? 0) / maximo) * 100)) : 0;
   const pasa = valor != null && umbral != null && valor >= umbral;
   return (
-    <div className="rounded-lg border border-borde p-4">
+    <div className="vidrio-sutil rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-texto-2 flex items-center gap-1.5">
           <Icono nombre={icono} className="text-[18px]" /> {titulo}
@@ -106,7 +106,7 @@ function Pronostico({ registro, umbral, cargando }) {
           El pronóstico de este día llega a uno de los umbrales, así que el evento quedó marcado «En riesgo».
         </Aviso>
       )}
-      <div className="flex flex-wrap items-center gap-4 rounded-xl bg-lienzo p-4">
+      <div className="flex flex-wrap items-center gap-4 vidrio-sutil rounded-2xl p-4">
         <div className="grid place-items-center size-16 rounded-xl bg-marino-tinte text-marino">
           <Icono nombre={iconoClima(registro)} className="text-[40px]" />
         </div>
@@ -169,7 +169,7 @@ function DiasEvento({ dias, elegido, onElegir }) {
               onClick={() => onElegir(i)}
               aria-pressed={activo}
               className={`relative shrink-0 w-[92px] rounded-lg border px-2 py-2.5 text-center transition-colors ${
-                activo ? 'border-marino bg-marino-tinte' : 'border-borde hover:bg-lienzo'
+                activo ? 'border-marino bg-marino-tinte' : 'border-borde hover:bg-superficie/50'
               }`}
             >
               {d.alertaRiesgo && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-aviso" title="Supera un umbral" />}

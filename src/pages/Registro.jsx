@@ -9,9 +9,8 @@ import VerificarCorreo from '../components/VerificarCorreo';
 import { subirFoto } from '../api/usuarios';
 import Icono from '../components/Icono';
 import { Aviso, Boton, Campo, Entrada, SelectorFoto } from '../components/ui';
-import Marca from '../components/layout/Marca';
+import EscudoITCH from '../components/layout/EscudoITCH';
 import BotonTema from '../components/BotonTema';
-import LadoInstitucional from './LadoInstitucional';
 
 const PASOS = ['Tipo de cuenta', 'Tus datos', 'Seguridad'];
 
@@ -22,20 +21,24 @@ const TIPOS = [
 
 function Pasos({ actual }) {
   return (
-    <ol className="flex items-center mb-8">
+    <ol className="vidrio-sutil flex items-center mb-8 rounded-2xl px-4 py-3">
       {PASOS.map((p, i) => (
         <li key={p} className={`flex items-center ${i < PASOS.length - 1 ? 'flex-1' : ''}`}>
           <div className="flex flex-col items-center gap-1.5">
             <span
               className={`size-9 rounded-full grid place-items-center text-sm font-semibold border-2 ${
-                i < actual ? 'bg-marino border-marino text-white' : i === actual ? 'border-marino text-marino bg-superficie' : 'border-borde text-tenue bg-superficie'
+                i < actual ? 'bg-marino border-marino text-white' : i === actual ? 'border-marino text-marino bg-superficie ring-4 ring-marino-tinte' : 'border-borde text-tenue bg-superficie/60'
               }`}
             >
               {i < actual ? <Icono nombre="check" className="text-[18px]" /> : i + 1}
             </span>
             <span className={`text-xs whitespace-nowrap ${i <= actual ? 'text-texto font-medium' : 'text-tenue'}`}>{p}</span>
           </div>
-          {i < PASOS.length - 1 && <span className={`flex-1 h-0.5 mx-2 mb-5 ${i < actual ? 'bg-marino' : 'bg-borde'}`} />}
+          {i < PASOS.length - 1 && (
+            <span className="relative flex-1 h-0.5 mx-2 mb-5 rounded-full bg-borde overflow-hidden">
+              <span className={`absolute inset-y-0 left-0 bg-marino transition-all duration-500 ${i < actual ? 'w-full' : 'w-0'}`} />
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -169,34 +172,18 @@ export default function Registro() {
   const usuario = form.tipoUsuario === 'ESTUDIANTE' ? form.numeroControl : form.email;
 
   return (
-    <div className="min-h-screen flex bg-lienzo">
-      <LadoInstitucional
-        chip="Sistema integral de eventos académicos"
-        titulo="Comienza a gestionar y reservar espacios en el Tec."
-        texto="Únete a la comunidad de estudiantes, docentes y organizadores del Instituto Tecnológico de Chilpancingo."
-        puntos={[
-          { titulo: 'Cuenta institucional', texto: 'Tu perfil queda en el padrón de usuarios del Tec.' },
-          { titulo: 'Reserva de recintos y eventos oficiales', texto: 'Auditorio, aulas, laboratorios y canchas deportivas.' },
-          { titulo: 'Agenda en tiempo real', texto: 'Ve qué espacios están libres antes de pedirlos.' },
-        ]}
-        pie={
-          <p className="flex items-center gap-3 text-sm">
-            <Icono nombre="verified_user" className="text-[22px] text-oro-claro" />
-            <span>
-              <b>Plataforma oficial de registro y accesos</b>
-              <br />
-              <span className="text-white/60">Departamento de Sistemas y Computación</span>
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10">
+      <BotonTema className="absolute top-4 right-4" />
+      <main className="vidrio aparecer w-full max-w-[560px] rounded-3xl p-6 sm:p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <span className="size-11 rounded-2xl grid place-items-center border border-white/70 bg-gradient-to-br from-marino-tinte to-oro-tinte shadow-sm">
+              <EscudoITCH className="size-7" />
             </span>
-          </p>
-        }
-      />
-
-      <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10">
-        <BotonTema className="absolute top-4 right-4 bg-superficie" />
-        <div className="lg:hidden mb-8">
-          <Marca />
-        </div>
-        <div className="w-full max-w-[480px] bg-superficie border border-borde rounded-2xl p-6 sm:p-8 shadow-sm">
+            <div>
+              <p className="font-titulo font-semibold text-texto leading-tight">Crear cuenta</p>
+              <p className="text-xs text-texto-2">EventoITCH · Instituto Tecnológico de Chilpancingo</p>
+            </div>
+          </div>
           {paso < 3 && <Pasos actual={paso} />}
           {error && (
             <Aviso tipo="error" titulo={error.titulo} className="mb-6" onCerrar={() => setError(null)}>
@@ -214,9 +201,9 @@ export default function Registro() {
                     key={t.valor}
                     type="button"
                     onClick={() => setForm((x) => ({ ...x, tipoUsuario: t.valor }))}
-                    className={`w-full flex items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors ${form.tipoUsuario === t.valor ? 'border-marino bg-marino-tinte/50' : 'border-borde hover:border-tenue'}`}
+                    className={`vidrio-sutil elevar w-full flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors ${form.tipoUsuario === t.valor ? '!border-marino ring-4 ring-marino-tinte' : 'hover:!border-tenue'}`}
                   >
-                    <span className="size-11 rounded-lg bg-superficie border border-borde grid place-items-center text-marino">
+                    <span className="size-11 rounded-2xl bg-marino-tinte grid place-items-center text-marino">
                       <Icono nombre={t.icono} className="text-[22px]" />
                     </span>
                     <span className="flex-1">
@@ -243,7 +230,7 @@ export default function Registro() {
                   <h2 className="font-titulo text-2xl font-semibold text-texto">Tus datos</h2>
                   <p className="text-sm text-texto-2 mt-1">{form.tipoUsuario === 'ESTUDIANTE' ? 'Estudiante ITCH · Completa tu información' : 'Invitado · Completa tu información'}</p>
                 </div>
-                <button onClick={() => setPaso(0)} className="rounded-md border border-exito-borde bg-exito-tinte px-2 py-1 text-xs font-semibold text-exito-texto">
+                <button onClick={() => setPaso(0)} className="rounded-full border border-exito-borde bg-exito-tinte px-3 py-1 text-xs font-semibold text-exito-texto">
                   {form.tipoUsuario === 'ESTUDIANTE' ? 'Estudiante' : 'Invitado'} · Cambiar
                 </button>
               </div>
@@ -311,12 +298,25 @@ export default function Registro() {
                   <div>
                     <div className="grid grid-cols-4 gap-1.5">
                       {[0, 1, 2, 3].map((i) => (
-                        <span key={i} className={`h-1.5 rounded-full ${i < f ? NIVELES[f][1] : 'bg-borde'}`} />
+                        <span key={i} className="h-1.5 rounded-full bg-borde overflow-hidden">
+                          <span className={`block h-full rounded-full transition-all duration-500 ${i < f ? `w-full ${NIVELES[f][1]}` : 'w-0'}`} />
+                        </span>
                       ))}
                     </div>
                     <p className="text-xs text-texto-2 mt-1.5">
-                      Seguridad: <b>{NIVELES[f][0]}</b> · Usa 8 o más caracteres con mayúsculas, números y un símbolo.
+                      Seguridad: <b>{NIVELES[f][0]}</b> · Con mayúsculas y un símbolo queda más fuerte.
                     </p>
+                    <ul className="mt-2 grid sm:grid-cols-3 gap-1.5 text-xs">
+                      {[
+                        ['8 o más caracteres', form.password.length >= 8],
+                        ['Una letra', /[a-zA-ZáéíóúñÁÉÍÓÚÑ]/.test(form.password)],
+                        ['Un número', /d/.test(form.password)],
+                      ].map(([t, ok]) => (
+                        <li key={t} className={`flex items-center gap-1.5 transition-colors ${ok ? 'text-exito-texto' : 'text-texto-2'}`}>
+                          <Icono nombre={ok ? 'check_circle' : 'radio_button_unchecked'} className="text-[16px]" /> {t}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
                 <Campo etiqueta="Confirmar contraseña" obligatorio error={errores.confirmar}>
@@ -386,16 +386,17 @@ export default function Registro() {
           )}
 
           {paso < 3 && (
-            <p className="mt-6 pt-5 border-t border-borde text-center text-sm text-texto-2">
+            <p className="mt-6 pt-5 border-t border-borde/70 text-center text-sm text-texto-2">
               ¿Ya tienes una cuenta?{' '}
               <Link to="/login" className="font-semibold text-marino hover:underline">
                 Iniciar sesión
               </Link>
             </p>
           )}
-        </div>
-        <p className="mt-6 text-xs text-tenue">EventoITCH · Instituto Tecnológico de Chilpancingo · TecNM</p>
       </main>
+      <p className="mt-6 text-xs text-texto-2">
+        <Link to="/" className="hover:underline">Volver al inicio</Link> · Instituto Tecnológico de Chilpancingo · TecNM
+      </p>
     </div>
   );
 }

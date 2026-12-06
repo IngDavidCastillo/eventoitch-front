@@ -53,7 +53,7 @@ function Tarjeta({ e, hoy, sesion }) {
   const esHoy = e.inicio <= hoy && hoy <= e.fin;
   const variosDias = e.fin && e.fin !== e.inicio;
   return (
-    <article className="aparecer rounded-xl border border-borde bg-superficie p-5 flex flex-col">
+    <article className="aparecer vidrio elevar rounded-3xl p-6 flex flex-col">
       <div className="flex flex-wrap items-center gap-2">
         {esHoy ? <Insignia tono="exito" punto>Hoy</Insignia> : <Insignia tono="info">Próximo</Insignia>}
         {e.categoria && <Insignia tono="oro">{e.categoria}</Insignia>}
@@ -93,7 +93,7 @@ function Tarjeta({ e, hoy, sesion }) {
       <div className="mt-auto pt-5">
         <Link
           to={sesion ? '/panel' : '/login'}
-          className="h-10 px-4 rounded-lg border border-borde text-sm font-semibold text-texto inline-flex items-center gap-2 hover:bg-borde-suave"
+          className="boton-vidrio h-10 px-4 rounded-full border border-borde bg-superficie/55 text-sm font-semibold text-texto inline-flex items-center gap-2 hover:bg-superficie/80"
         >
           <Icono nombre={sesion ? 'arrow_forward' : 'login'} className="text-[18px]" />
           {sesion ? 'Ir a mi panel' : 'Inicia sesión para inscribirte'}
@@ -178,11 +178,11 @@ export default function EventosPublicos() {
         {eventos === null ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[0, 1, 2].map((i) => (
-              <Esqueleto key={i} className="h-60 rounded-xl" />
+              <Esqueleto key={i} className="h-60 rounded-3xl" />
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-borde">
+          <div className="vidrio rounded-3xl">
             <Vacio icono="cloud_off" titulo={error.status === 401 ? 'Para ver los eventos inicia sesión' : 'No se pudieron cargar los eventos'}>
               {error.status === 401
                 ? 'El servicio de eventos todavía pide iniciar sesión para consultarlos.'
@@ -192,7 +192,7 @@ export default function EventosPublicos() {
                   Reintentar
                 </Boton>
                 {error.status === 401 && !sesion && (
-                  <Link to="/login" className="h-10 px-4 rounded-lg bg-marino text-white text-sm font-semibold inline-flex items-center hover:bg-marino-osc">
+                  <Link to="/login" className="boton-vidrio boton-vidrio-oscuro h-10 px-4 rounded-full bg-marino/90 text-white text-sm font-semibold inline-flex items-center hover:bg-marino">
                     Iniciar sesión
                   </Link>
                 )}
@@ -200,7 +200,7 @@ export default function EventosPublicos() {
             </Vacio>
           </div>
         ) : lista.length === 0 ? (
-          <div className="rounded-xl border border-borde">
+          <div className="vidrio rounded-3xl">
             <Vacio icono="event_busy" titulo={vigentes.length ? 'Ningún evento coincide con tu búsqueda' : 'Por ahora no hay eventos próximos'}>
               {vigentes.length ? 'Prueba con otro nombre o con otra fecha.' : 'Cuando se publique un evento aparecerá aquí.'}
             </Vacio>

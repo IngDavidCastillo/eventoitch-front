@@ -17,10 +17,10 @@
   --color-oro-claro: #e9c08a;
   --color-oro-tinte: #f9f6f0;
   --color-oro-borde: #d8c2a5;
-  /* Neutros */
-  --color-lienzo: #f6f7f9;
-  --color-borde: #e4e7ec;
-  --color-borde-suave: #f2f4f7;
+  /* Neutros (estilo Apple: lienzo gris muy claro, tarjetas blancas) */
+  --color-lienzo: #f4f6fb;
+  --color-borde: #e4e4ea;
+  --color-borde-suave: #e9e9ef;
   --color-texto: #101828;
   --color-texto-2: #475467;
   --color-tenue: #98a2b3;
@@ -55,13 +55,14 @@
    de diseno: las pantallas no cambian, porque todas usan bg-superficie, text-texto, border-borde, etc. */
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --color-lienzo: #0a1120;
-  --color-superficie: #111b2e;
-  --color-borde: #22304a;
-  --color-borde-suave: #18233a;
-  --color-texto: #e8ecf4;
-  --color-texto-2: #a5b0c4;
-  --color-tenue: #6c7a93;
+  /* Azul noche: lienzo azul muy oscuro, tarjetas de vidrio oscuro translucido (ver mas abajo) */
+  --color-lienzo: #081124;
+  --color-superficie: #13213f;
+  --color-borde: #27395b;
+  --color-borde-suave: #1a2946;
+  --color-texto: #e9edf6;
+  --color-texto-2: #a7b2c6;
+  --color-tenue: #6d7c96;
 
   /* El azul de los botones se aclara un poco para que resalte sobre fondo oscuro */
   --color-marino: #2f62b8;
@@ -123,12 +124,140 @@
    (index.html permite "light dark"): en claro se fija el esquema claro. */
 :root[data-tema="claro"] { color-scheme: light; }
 
-html { -webkit-font-smoothing: antialiased; }
-body { background: var(--color-lienzo); color: var(--color-texto); }
+html {
+  -webkit-font-smoothing: antialiased;
+  /* Reservar siempre el carril de la barra de scroll: evita que el contenido "brinque" de lado
+     cuando una pantalla tiene scroll vertical y la siguiente no. */
+  scrollbar-gutter: stable;
+}
+/* Fondo ambiental: destellos suaves de azul marino y dorado sobre el lienzo. No se ve mucho directo,
+   pero es lo que le da vida al "liquid glass": es lo que las superficies de vidrio desenfocan por detras.
+   Queda fijo (background-attachment) para que no se mueva al hacer scroll. */
+body {
+  color: var(--color-texto);
+  background-color: var(--color-lienzo);
+  /* Fondo blanco con una pizca de profundidad (blanco arriba, gris muy claro hacia los bordes).
+     Sin colores: el "liquid glass" lo dan las superficies (vidrio translucido, borde claro, brillo y sombra),
+     no el fondo. */
+  background-image:
+    /* Rediseno Stitch v2 (dic-2026): manchas desenfocadas marino, oro y cielo. Son lo que el vidrio refracta. */
+    radial-gradient(720px 720px at -4% -10%, rgba(27, 57, 106, 0.17), transparent 70%),
+    radial-gradient(620px 620px at 106% 26%, rgba(179, 142, 93, 0.15), transparent 70%),
+    radial-gradient(760px 640px at 46% 112%, rgba(122, 167, 255, 0.16), transparent 70%),
+    radial-gradient(1400px 900px at 50% -15%, rgba(255, 255, 255, 0.9), transparent 70%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+:root[data-tema="oscuro"] body {
+  background-image:
+    radial-gradient(1100px 760px at 10% -8%, color-mix(in srgb, var(--color-marino) 50%, transparent), transparent 60%),
+    radial-gradient(1000px 720px at 110% 4%, color-mix(in srgb, var(--color-oro) 26%, transparent), transparent 55%),
+    radial-gradient(900px 820px at 50% 122%, color-mix(in srgb, var(--color-marino) 34%, transparent), transparent 62%);
+}
 /* Cambio de tema suave (sin animar al cargar la pagina) */
 html.tema-transicion, html.tema-transicion * {
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
 }
+
+/* ============================ LIQUID GLASS ============================
+   Superficies de vidrio esmerilado: fondo translucido + desenfoque de lo que hay detras (backdrop-filter)
+   + borde fino con un brillo arriba. Usan los mismos tokens (superficie, borde, marca), asi que salen
+   bien en claro y oscuro sin tocar cada pantalla.
+     .vidrio        -> tarjetas y superficies normales
+     .vidrio-fuerte -> modales, paneles y menus (mas opaco, para leer bien encima)
+     .vidrio-sutil  -> campos de formulario (desenfoque ligero, no estorba al escribir)
+     .vidrio-marca  -> menu lateral y barras de marca (vidrio oscuro sobre el azul) */
+.vidrio, .vidrio-fuerte {
+  background-color: color-mix(in srgb, var(--color-superficie) 58%, transparent);
+  /* Reflejo diagonal: una franja de luz arriba-izquierda que se apaga. Es lo que hace que el vidrio
+     "atrape la luz" y se vea liquido aunque el fondo sea blanco. */
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 42%, rgba(255, 255, 255, 0) 62%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(27, 57, 106, 0.04), 0 20px 40px -18px rgba(27, 57, 106, 0.25);
+}
+.vidrio-fuerte {
+  background-color: color-mix(in srgb, var(--color-superficie) 78%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+}
+.vidrio-sutil {
+  background-color: color-mix(in srgb, var(--color-superficie) 60%, transparent);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+/* Botones de vidrio: desenfocan lo que tienen detras y llevan un brillo arriba, para que se vean liquidos
+   igual que las tarjetas. .boton-vidrio da el esmerilado + el brillo; el color (azul o blanco) lo pone cada variante. */
+.boton-vidrio {
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -10px rgba(16, 24, 40, 0.3);
+}
+.boton-vidrio-oscuro {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 22px -10px rgba(27, 57, 106, 0.5);
+}
+
+:root[data-tema="oscuro"] .vidrio,
+:root[data-tema="oscuro"] .vidrio-fuerte {
+  background-color: color-mix(in srgb, var(--color-superficie) 60%, transparent);
+  background-image: none;
+  border-color: color-mix(in srgb, #ffffff 14%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 36px -18px rgba(0, 0, 0, 0.65);
+}
+:root[data-tema="oscuro"] .vidrio-fuerte { background-color: color-mix(in srgb, var(--color-superficie) 82%, transparent); }
+:root[data-tema="oscuro"] .vidrio-sutil {
+  background-color: color-mix(in srgb, var(--color-superficie) 46%, transparent);
+  background-image: none;
+  border-color: color-mix(in srgb, #ffffff 12%, transparent);
+}
+/* Menu lateral: en claro, gris clarito con letras oscuras (estilo Apple); en oscuro, azul noche translucido.
+   Sus colores salen de variables que cambian con el tema, para no tocar cada clase del menu. */
+:root {
+  --menu-bg: color-mix(in srgb, #eef1f6 55%, transparent);
+  --menu-texto: #1d1d1f;
+  --menu-texto-2: #6e6e73;
+  --menu-activo-bg: rgba(0, 0, 0, 0.055);
+  --menu-activo-texto: var(--color-marino);
+  --menu-hover-bg: rgba(0, 0, 0, 0.035);
+  --menu-borde: #dcdce2;
+  --menu-label: #8a8a8f;
+}
+:root[data-tema="oscuro"] {
+  --menu-bg: color-mix(in srgb, #0e2244 70%, transparent);
+  --menu-texto: rgba(255, 255, 255, 0.92);
+  --menu-texto-2: rgba(255, 255, 255, 0.62);
+  --menu-activo-bg: rgba(255, 255, 255, 0.12);
+  --menu-activo-texto: #ffffff;
+  --menu-hover-bg: rgba(255, 255, 255, 0.06);
+  --menu-borde: rgba(255, 255, 255, 0.1);
+  --menu-label: rgba(255, 255, 255, 0.45);
+}
+.menu-lateral {
+  background-color: var(--menu-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+}
+
+/* Accesibilidad: si el sistema pide menos transparencia, o esta el alto contraste de Mi perfil,
+   las superficies se vuelven solidas para que todo se lea bien. */
+@media (prefers-reduced-transparency: reduce) {
+  .vidrio, .vidrio-fuerte, .vidrio-sutil { background-color: var(--color-superficie); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .menu-lateral { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .boton-vidrio { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+:root[data-contraste="alto"] .vidrio,
+:root[data-contraste="alto"] .vidrio-fuerte,
+:root[data-contraste="alto"] .vidrio-sutil {
+  background-color: var(--color-superficie);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--color-borde);
+}
+:root[data-contraste="alto"] .menu-lateral { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-contraste="alto"] .boton-vidrio { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 .font-titulo { font-family: var(--font-titulo); letter-spacing: -0.015em; }
 .tabular { font-variant-numeric: tabular-nums; }
@@ -174,6 +303,9 @@ html.tema-transicion, html.tema-transicion * {
 /* Entrada suave: el contenido aparece subiendo un poco */
 @keyframes aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .aparecer { animation: aparecer 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+/* Deslizar: al cambiar de pantalla, el contenido entra deslizandose desde la derecha (como pasar de hoja) */
+@keyframes deslizar { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+.deslizar { animation: deslizar 0.38s cubic-bezier(0.22, 0.7, 0.28, 1) both; }
 /* En listas y tablas: cada fila entra un poquito despues que la anterior */
 .escalonado > * { animation: aparecer 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .escalonado > :nth-child(2) { animation-delay: 40ms; }
@@ -224,7 +356,7 @@ html.tema-transicion, html.tema-transicion * {
 
 /* Quien pidio menos movimiento en su sistema no ve animaciones */
 @media (prefers-reduced-motion: reduce) {
-  .esqueleto, .aparecer, .escalonado > *, .barra-carga > span { animation: none !important; }
+  .esqueleto, .aparecer, .deslizar, .escalonado > *, .barra-carga > span { animation: none !important; }
   .destello-barra, .destello-columna { display: none; }
   .barra-ocupacion, .anillo-avance, .columna-ocupacion, .columna-etiqueta { transition: none !important; }
 }
@@ -267,15 +399,82 @@ html.tema-transicion, html.tema-transicion * {
 input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:focus, textarea:focus-visible { outline: none !important; }
 
 /* Autocompletado del navegador (Chrome/Edge): cuando el navegador rellena usuario y contrasena guardados,
-   les pone su propio fondo azul claro. Aqui se tapa con el color de la tarjeta (claro u oscuro, segun el tema)
-   y el texto queda del color normal. Es un truco conocido: un "box-shadow" interno grande encima del fondo. */
+   les pone su propio fondo azul claro. Antes se tapaba con un color solido, pero en el campo de vidrio se veia
+   como un bloque oscuro detras del texto (dic-2026). Ahora se retrasa ese fondo para que nunca se pinte. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px var(--color-superficie) inset !important;
-  box-shadow: 0 0 0 1000px var(--color-superficie) inset !important;
   -webkit-text-fill-color: var(--color-texto) !important;
   caret-color: var(--color-texto);
-  transition: background-color 99999s ease-out 0s;
+  /* Sin fondo tapado: el campo es de vidrio (transparente), asi que el fondo del navegador nunca llega a pintarse */
+  transition: background-color 0s 600000s, color 0s 600000s;
+  background-clip: text;
 }
+/* ===== Rediseno Stitch v2 (dic-2026) =====
+   .elevar: la tarjeta sube un poco al pasar el mouse. .crecer-y / .dibujar: barras que crecen y lineas que se
+   dibujan en las graficas. .flotar: movimiento lento de las tarjetas de muestra de la pagina de inicio. */
+.elevar { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.elevar:hover { transform: translateY(-3px); }
+.boton-vidrio { transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms, box-shadow 150ms; }
+.boton-vidrio:not(:disabled):hover { transform: translateY(-1px); }
+@keyframes crecer-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.crecer-y { transform-origin: bottom; animation: crecer-y 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes dibujar { from { stroke-dashoffset: var(--largo, 1000); } to { stroke-dashoffset: 0; } }
+.dibujar { stroke-dasharray: var(--largo, 1000); animation: dibujar 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.flotar { animation: flotar 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .elevar:hover, .boton-vidrio:hover { transform: none; }
+  .crecer-y, .dibujar, .flotar { animation: none !important; }
+}
+
+/* ===== Modo oscuro Stitch v2 (dic-2026, diseno-stitch/v2/*-oscuro) =====
+   Lienzo azul noche con un resplandor azul arriba-izquierda y uno dorado a la derecha; vidrio azul translucido
+   con borde blanco al 14 %, brillo arriba y sombra profunda. Va al final para ganarle a las reglas de arriba. */
+:root[data-tema="oscuro"] body {
+  background-image:
+    radial-gradient(760px 760px at -4% -12%, rgba(47, 98, 184, 0.3), transparent 70%),
+    radial-gradient(640px 640px at 106% 30%, rgba(179, 142, 93, 0.17), transparent 70%),
+    radial-gradient(820px 640px at 40% 115%, rgba(47, 98, 184, 0.16), transparent 70%);
+}
+:root[data-tema="oscuro"] .vidrio,
+:root[data-tema="oscuro"] .vidrio-fuerte {
+  background-color: transparent;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(145deg, rgba(19, 33, 63, 0.66), rgba(19, 33, 63, 0.52));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 48px -18px rgba(0, 0, 0, 0.58);
+}
+:root[data-tema="oscuro"] .vidrio-fuerte {
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(145deg, rgba(19, 33, 63, 0.9), rgba(19, 33, 63, 0.82));
+}
+:root[data-tema="oscuro"] .vidrio.elevar:hover { border-color: rgba(255, 255, 255, 0.24); }
+:root[data-tema="oscuro"] .vidrio-sutil {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+/* Botones: el principal con degradado azul y resplandor; los de vidrio claro pasan a blanco al 8 % */
+:root[data-tema="oscuro"] .boton-vidrio-oscuro {
+  background-image: linear-gradient(135deg, rgba(47, 98, 184, 0.96), rgba(47, 98, 184, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 16px 32px -12px rgba(47, 98, 184, 0.45);
+}
+:root[data-tema="oscuro"] .boton-vidrio:not(.boton-vidrio-oscuro) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-contraste="alto"][data-tema="oscuro"] .vidrio,
+:root[data-contraste="alto"][data-tema="oscuro"] .vidrio-fuerte { background-image: none; background-color: var(--color-superficie); }
+
+/* Imagenes con version para cada tema (por ejemplo el escudo): solo se ve la del tema activo */
+.solo-tema-oscuro { display: none !important; }
+:root[data-tema="oscuro"] .solo-tema-oscuro { display: block !important; }
+:root[data-tema="oscuro"] .solo-tema-claro { display: none !important; }
+
+/* Barras horizontales que crecen de izquierda a derecha (ocupacion, avances) */
+@keyframes crecer-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.crecer-x { transform-origin: left; animation: crecer-x 800ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .crecer-x { animation: none !important; } }

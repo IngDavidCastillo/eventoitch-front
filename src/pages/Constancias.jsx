@@ -99,7 +99,7 @@ function MisConstancias({ sesion, onMensaje }) {
       <div className="overflow-x-auto scroll-fino">
         <table className="w-full min-w-[640px] text-left">
           <thead>
-            <tr className="etiqueta text-texto-2 bg-lienzo">
+            <tr className="etiqueta text-texto-2 bg-borde-suave/40">
               <th className="px-5 py-2.5 font-semibold">Folio</th>
               <th className="px-3 py-2.5 font-semibold">Evento</th>
               <th className="px-3 py-2.5 font-semibold">Emitida</th>
@@ -109,7 +109,7 @@ function MisConstancias({ sesion, onMensaje }) {
           </thead>
           <tbody className="escalonado">
             {lista.map((c) => (
-              <tr key={c.id} className="border-t border-borde-suave hover:bg-lienzo">
+              <tr key={c.id} className="border-t border-borde-suave hover:bg-superficie/50">
                 <td className="px-5 py-3 font-mono text-xs text-texto-2 whitespace-nowrap">{c.folioUnico}</td>
                 <td className="px-3 py-3 text-sm font-medium text-texto">{c.tituloEvento ?? `Evento #${c.evento}`}</td>
                 <td className="px-3 py-3 text-sm text-texto tabular whitespace-nowrap">{fecha(c.fechaEmision)}</td>
@@ -240,7 +240,7 @@ function PorEvento({ sesion, onMensaje }) {
           <div className="overflow-x-auto scroll-fino">
             <table className="w-full min-w-[680px] text-left">
               <thead>
-                <tr className="etiqueta text-texto-2 bg-lienzo">
+                <tr className="etiqueta text-texto-2 bg-borde-suave/40">
                   <th className="px-5 py-2.5 font-semibold">Asistente</th>
                   <th className="px-3 py-2.5 font-semibold">Días</th>
                   <th className="px-3 py-2.5 font-semibold">Asistencia</th>
@@ -250,7 +250,7 @@ function PorEvento({ sesion, onMensaje }) {
               </thead>
               <tbody className="escalonado">
                 {lista.map((a) => (
-                  <tr key={a.estudianteId} className="border-t border-borde-suave hover:bg-lienzo">
+                  <tr key={a.estudianteId} className="border-t border-borde-suave hover:bg-superficie/50">
                     <td className="px-5 py-3">
                       <p className="text-sm font-medium text-texto">{a.nombreCompleto}</p>
                       {a.email && <p className="text-xs text-texto-2">{a.email}</p>}
@@ -258,7 +258,19 @@ function PorEvento({ sesion, onMensaje }) {
                     <td className="px-3 py-3 text-sm text-texto tabular">
                       {a.diasAsistidos} de {a.totalDiasEvento}
                     </td>
-                    <td className="px-3 py-3 text-sm text-texto tabular">{porcentaje(a.porcentajeAsistencia)}</td>
+                    <td className="px-3 py-3 text-sm text-texto tabular">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-10">{porcentaje(a.porcentajeAsistencia)}</span>
+                        {a.porcentajeAsistencia != null && (
+                          <span className="w-24 h-1.5 rounded-full bg-borde-suave overflow-hidden">
+                            <span
+                              className={`crecer-x block h-full rounded-full ${a.porcentajeAsistencia >= 100 ? 'bg-exito' : 'bg-marino'}`}
+                              style={{ width: `${Math.min(100, a.porcentajeAsistencia)}%` }}
+                            />
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-3 py-3">
                       {a.yaGenerada ? (
                         <span className="font-mono text-xs text-texto-2">{a.folioUnico}</span>

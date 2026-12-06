@@ -5,9 +5,8 @@ import { preferencia } from '../utils/preferencias';
 import { useAuth } from '../context/AuthContext';
 import Icono from '../components/Icono';
 import { Aviso, Boton, Campo, Entrada } from '../components/ui';
-import Marca from '../components/layout/Marca';
 import BotonTema from '../components/BotonTema';
-import LadoInstitucional from './LadoInstitucional';
+import EscudoITCH from '../components/layout/EscudoITCH';
 import VerificarCorreo from '../components/VerificarCorreo';
 import { soportaLlaves } from '../utils/llavesAcceso';
 
@@ -15,6 +14,43 @@ import { soportaLlaves } from '../utils/llavesAcceso';
 // Se manda la temporal (la que se acaba de escribir) y la nueva a POST /auth/password/temporal, que da el token.
 // Verificacion en dos pasos: el login dio un desafio (vence en 5 min); se manda con el codigo de 6 numeros de la
 // app de autenticacion o con uno de los codigos de respaldo (ABCDE-FGHJK) a POST /auth/login/dos-pasos.
+// Seis cajas de vidrio, una por numero (diseno Stitch v2). Hay un solo <input> transparente encima, asi que pegar
+// el codigo, borrar y el autocompletado del celular funcionan como en un campo normal.
+function CajasCodigo({ valor, onChange, error }) {
+  const [foco, setFoco] = useState(false);
+  return (
+    <div className="relative">
+      <div className="grid grid-cols-6 gap-2" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => {
+          const activa = foco && (i === valor.length || (i === 5 && valor.length === 6));
+          return (
+            <span
+              key={i}
+              className={`vidrio-sutil h-14 rounded-[14px] border grid place-items-center font-mono text-2xl font-medium text-texto transition-all ${
+                error ? 'border-peligro' : activa ? 'border-marino ring-4 ring-marino-tinte' : 'border-borde'
+              }`}
+            >
+              {valor[i] ?? ''}
+            </span>
+          );
+        })}
+      </div>
+      <input
+        value={valor}
+        onChange={onChange}
+        onFocus={() => setFoco(true)}
+        onBlur={() => setFoco(false)}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        aria-label="Código de 6 números"
+        className="absolute inset-0 w-full h-full opacity-0 cursor-text"
+        autoFocus
+      />
+    </div>
+  );
+}
+
 function PasoDosPasos({ desafio, recordar, onListo, onCancelar }) {
   const { completarDosPasos } = useAuth();
   const [respaldo, setRespaldo] = useState(false);
@@ -61,6 +97,16 @@ function PasoDosPasos({ desafio, recordar, onListo, onCancelar }) {
         </div>
       </div>
       <Campo etiqueta={respaldo ? 'Código de respaldo' : 'Código de 6 números'} error={error}>
+        {!respaldo ? (
+          <CajasCodigo
+            valor={limpio}
+            error={error}
+            onChange={(e) => {
+              setCodigo(e.target.value);
+              setError(null);
+            }}
+          />
+        ) : (
         <Entrada
           key={respaldo ? 'r' : 'a'}
           icono={respaldo ? 'password' : 'pin'}
@@ -77,6 +123,7 @@ function PasoDosPasos({ desafio, recordar, onListo, onCancelar }) {
           error={error}
           autoFocus
         />
+        )}
       </Campo>
       <Boton type="submit" tamano="lg" cargando={enviando} disabled={!completo} className="w-full">
         {enviando ? 'Verificando...' : 'Verificar y entrar'}
@@ -253,34 +300,17 @@ export default function Login() {
   const aviso = state?.aviso ?? (cierre ? { titulo: 'Tu sesión se cerró', mensaje: cierre } : null);
 
   return (
-    <div className="min-h-screen flex bg-superficie">
-      <LadoInstitucional
-        chip="Plataforma oficial de espacios y eventos"
-        titulo="Gestión de eventos y espacios institucionales sin complicaciones."
-        texto="La plataforma de eventos del Instituto Tecnológico de Chilpancingo."
-        puntos={[
-          { icono: 'verified', titulo: 'Sesión segura', texto: 'Tu sesión se cierra sola si no la usas por un rato.' },
-          { icono: 'calendar_month', titulo: 'Agenda unificada', texto: 'Auditorios, laboratorios, aulas y canchas.' },
-        ]}
-        pie={
-          <>
-            <p className="flex items-center gap-2 etiqueta text-white">
-              <span className="size-2 rounded-full bg-exito" />
-              Disponibilidad inmediata
-            </p>
-            <p className="italic text-white/85 mt-3">"Reserva el auditorio, la cancha o un aula en segundos."</p>
-          </>
-        }
-      />
-
-      <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10">
-        <BotonTema className="absolute top-4 right-4 bg-superficie" />
-        <div className="w-full max-w-[420px]">
-          <div className="lg:hidden mb-10 flex justify-center">
-            <Marca />
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10">
+      <BotonTema className="absolute top-4 right-4" />
+      <main className="vidrio aparecer relative w-full max-w-[440px] rounded-3xl px-6 py-8 sm:px-8">
+          <div className="flex flex-col items-center text-center">
+            <span className="size-14 rounded-2xl grid place-items-center border border-white/70 bg-gradient-to-br from-marino-tinte to-oro-tinte shadow-sm">
+              <EscudoITCH className="size-9" />
+            </span>
+            <p className="font-titulo font-semibold text-texto mt-3">EventoITCH</p>
+            <h1 className="font-titulo text-[28px] font-semibold text-texto mt-4 tracking-tight">Bienvenido de nuevo</h1>
+            <p className="text-sm text-texto-2 mt-1">Inicia sesión con tu cuenta institucional</p>
           </div>
-          <h2 className="font-titulo text-[28px] font-semibold text-texto">Bienvenido de nuevo</h2>
-          <p className="text-texto-2 mt-1">Inicia sesión con tu cuenta institucional</p>
 
           {aviso && (
             <Aviso tipo="aviso" titulo={aviso.titulo} className="mt-6" onCerrar={() => setCierre(null)}>
@@ -391,24 +421,25 @@ export default function Login() {
           </form>
           )}
 
-          <div className="mt-8 pt-6 border-t border-borde text-center text-sm text-texto-2">
-            ¿Aún no tienes cuenta?{' '}
-            <Link to="/registro" className="font-semibold text-marino hover:underline">
-              Crear cuenta
-            </Link>
+          <div className="mt-7 pt-6 border-t border-borde/70 text-center text-sm text-texto-2 space-y-2">
+            <p>
+              ¿Aún no tienes cuenta?{' '}
+              <Link to="/registro" className="font-semibold text-marino hover:underline">
+                Crear cuenta
+              </Link>
+            </p>
+            <p className="text-xs leading-relaxed">
+              <Icono nombre="help" className="text-[16px] text-marino mr-1 align-[-3px]" />
+              ¿Olvidaste tu contraseña? Pide al administrador que la restablezca.
+            </p>
           </div>
-          <div className="mt-4 flex items-center gap-3 rounded-lg border border-info-borde bg-info-tinte px-4 py-3 text-sm text-texto-2">
-            <Icono nombre="help" className="text-[18px] text-marino" />
-            ¿Olvidaste tu contraseña? Pide al administrador que la restablezca.
-          </div>
-          <p className="mt-10 text-center text-xs text-tenue">
-            <Link to="/" className="hover:underline">
-              Volver al inicio
-            </Link>{' '}
-            · EventoITCH · Instituto Tecnológico de Chilpancingo · TecNM
-          </p>
-        </div>
       </main>
+      <p className="mt-6 text-center text-xs text-texto-2">
+        <Link to="/" className="hover:underline">
+          Volver al inicio
+        </Link>{' '}
+        · Instituto Tecnológico de Chilpancingo · TecNM
+      </p>
     </div>
   );
 }

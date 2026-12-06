@@ -56,7 +56,7 @@ export default function ClimaPanel({ className = '' }) {
             <li key={evento.id}>
               <Link
                 to={`/clima?evento=${evento.id}`}
-                className="flex items-center gap-3 rounded-lg border border-borde p-3 hover:bg-lienzo transition-colors"
+                className="flex items-center gap-3 vidrio-sutil elevar rounded-2xl p-3"
               >
                 <span className={`grid place-items-center size-10 shrink-0 rounded-lg ${clima?.alertaRiesgo ? 'bg-aviso-tinte text-aviso-texto' : 'bg-marino-tinte text-marino'}`}>
                   <Icono nombre={iconoClima(clima)} className="text-[22px]" />

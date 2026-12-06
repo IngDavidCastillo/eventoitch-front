@@ -37,6 +37,7 @@ import {
   EsqueletoTabla,
   Estado,
   Globo,
+  Indicador,
   Insignia,
   LineaAyuda,
   MenuDesplegable,
@@ -362,7 +363,7 @@ function FormularioEvento({ abierto, modo, evento, categorias, espacios, catalog
             </div>
           ) : (
             <>
-              <div className="rounded-lg border border-borde bg-lienzo p-4 text-sm">
+              <div className="vidrio-sutil rounded-2xl p-4 text-sm">
                 <p className="flex items-center gap-2 text-texto">
                   <Icono nombre={evento?.esAlAireLibre ? 'wb_sunny' : 'roofing'} className="text-[18px] text-marino" />
                   {evento?.espacioNombre ?? (evento?.espacio ? `Espacio ${evento.espacio}` : 'Sin lugar definido')}
@@ -473,7 +474,7 @@ function DetalleEvento({ id, version, espacios = [], puedeModificar, colorDe, on
         </div>
       ) : (
         <>
-          <div className="mb-5 rounded-xl border border-borde bg-lienzo p-4">
+          <div className="mb-5 vidrio-sutil rounded-2xl p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-titulo text-lg font-semibold text-texto break-words">{e.titulo}</p>
@@ -715,6 +716,18 @@ export default function Eventos() {
         .sort(ordenar),
     [datos.datos, alcance, estado, categoria, fecha, ordenar, sesion.usuarioId],
   );
+  // (dic-2026) Numeros de arriba: sobre todos los eventos que ve (o los suyos, si el organizador eligio "Mis eventos")
+  const resumen = useMemo(() => {
+    const base = (datos.datos ?? []).filter((e) => alcance !== 'mios' || Number(e.organizador) === Number(sesion.usuarioId));
+    const vigentes = base.filter((e) => !TERMINADOS.includes(e.estado));
+    return {
+      vigentes: vigentes.length,
+      programados: vigentes.filter((e) => !!e.fecha).length,
+      porProgramar: base.filter((e) => estadoVisible(e) === 'POR_PROGRAMAR').length,
+      enRiesgo: base.filter((e) => e.estado === 'EN_RIESGO').length,
+      terminados: base.length - vigentes.length,
+    };
+  }, [datos.datos, alcance, sesion.usuarioId]);
   const filtroCategorias = useMemo(
     () => [{ valor: '', texto: 'Todas', icono: 'sell' }, ...(categorias.datos ?? []).map((c) => ({ valor: String(c.id), texto: c.nombre, icono: 'label' }))],
     [categorias.datos],
@@ -830,6 +843,15 @@ export default function Eventos() {
         )}
       </TituloPagina>
 
+      {datos.datos && (
+        <div className="escalonado grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+          <Indicador icono="event" titulo="Eventos vigentes" valor={resumen.vigentes} detalle={`${resumen.terminados} cancelados o finalizados`} />
+          <Indicador icono="event_available" tono="exito" titulo="Con fecha" valor={resumen.programados} detalle="Ya tienen lugar y fecha apartados" />
+          <Indicador icono="pending_actions" tono="oro" titulo="Por programar" valor={resumen.porProgramar} detalle="Falta apartar lugar y fecha" />
+          <Indicador icono="thunderstorm" tono={resumen.enRiesgo ? 'aviso' : 'info'} titulo="En riesgo por clima" valor={resumen.enRiesgo} detalle="El organizador decide qué hacer" />
+        </div>
+      )}
+
       <Tarjeta>
         {/* Busqueda en el primer renglon; filtros a la izquierda y orden a la derecha en el segundo */}
         <div className="space-y-3 border-b border-borde p-4">
@@ -912,9 +934,9 @@ export default function Eventos() {
                 <li
                   key={e.id}
                   data-evento={e.id}
-                  className={`scroll-mt-24 flex min-w-0 flex-col overflow-hidden rounded-xl border border-borde transition-colors duration-700 ${resaltado === e.id ? 'bg-marino-tinte' : 'bg-superficie'}`}
+                  className={`scroll-mt-24 flex min-w-0 flex-col overflow-hidden vidrio-sutil elevar rounded-2xl transition-colors duration-700 ${resaltado === e.id ? '!bg-marino-tinte' : ''}`}
                 >
-                  <span className="h-1.5 w-full" style={{ backgroundColor: colorDe(e.categoria) }} aria-hidden="true" />
+                  <span className="h-1.5 w-full opacity-90" style={{ background: `linear-gradient(90deg, ${colorDe(e.categoria)}, transparent)` }} aria-hidden="true" />
                   <button type="button" onClick={() => setDetalle(e.id)} aria-label={`Ver el detalle de ${e.titulo}`} className="group block min-w-0 flex-1 p-4 text-left">
                     <div className="flex items-start justify-between gap-2">
                       <p className="min-w-0 truncate font-medium text-texto group-hover:text-marino group-hover:underline">{e.titulo}</p>
@@ -948,7 +970,7 @@ export default function Eventos() {
               {/* table-fixed: un solo renglon por evento; lo que no cabe termina en "..." y se ve completo en el globo */}
               <table className="w-full min-w-[1100px] table-fixed text-left">
                 <thead>
-                  <tr className="etiqueta bg-lienzo text-texto-2">
+                  <tr className="etiqueta text-texto-2 bg-borde-suave/40">
                     <th className="w-16 px-5 py-2.5 font-semibold">N.º</th>
                     <th className="px-3 py-2.5 font-semibold">Evento</th>
                     <th className="w-48 px-3 py-2.5 font-semibold">Categoría</th>
@@ -968,7 +990,7 @@ export default function Eventos() {
                     <tr
                       key={e.id}
                       data-evento={e.id}
-                      className={`scroll-mt-24 border-t border-borde-suave transition-colors duration-700 ${resaltado === e.id ? 'bg-marino-tinte' : 'hover:bg-lienzo'}`}
+                      className={`scroll-mt-24 border-t border-borde-suave transition-colors duration-700 ${resaltado === e.id ? 'bg-marino-tinte' : 'hover:bg-superficie/50'}`}
                     >
                       <td className="px-5 py-2.5 text-sm text-tenue tabular">#{e.id}</td>
                       <td className="px-3 py-2.5">

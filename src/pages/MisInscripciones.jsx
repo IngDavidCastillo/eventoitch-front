@@ -65,7 +65,7 @@ function BarraAsistencia({ asistencia }) {
         </span>
       </div>
       <div className="h-1.5 rounded-full bg-borde-suave overflow-hidden">
-        <div className="h-full rounded-full bg-exito" style={{ width: `${pct}%` }} />
+        <div className="crecer-x h-full rounded-full bg-gradient-to-r from-exito/70 to-exito" style={{ width: `${pct}%` }} />
       </div>
       {asistencia.ultimaFechaEntrada && <p className="text-[11px] text-tenue mt-1">Última entrada: {fechaHora(asistencia.ultimaFechaEntrada)}</p>}
     </div>
@@ -101,14 +101,14 @@ function VentanaQr({ inscripcion, evento, onCerrar }) {
           ) : (
             <>
               {/* La imagen que genera ms-qr ya trae fondo blanco, así la cámara lo lee también en modo oscuro */}
-              <div className="rounded-xl border border-borde bg-superficie p-3">
+              <div className="vidrio-sutil rounded-2xl p-3">
                 <img src={qr.datos.qrImagenBase64Url} alt="Código QR de tu inscripción" className="w-full max-w-[240px] mx-auto aspect-square rounded-lg [image-rendering:pixelated]" />
               </div>
               <button
                 type="button"
                 onClick={() => navigator.clipboard?.writeText(qr.datos.codigoHash).then(() => setCopiado(true))}
                 title="Copiar código"
-                className="mt-2 w-full flex items-center gap-2 rounded-lg bg-lienzo border border-borde-suave px-3 py-2 text-left hover:bg-borde-suave"
+                className="mt-2 w-full flex items-center gap-2 rounded-xl vidrio-sutil px-3 py-2 text-left hover:bg-borde-suave"
               >
                 <span className="flex-1 min-w-0 font-mono text-[11px] text-texto-2 break-all">{qr.datos.codigoHash}</span>
                 <Icono nombre={copiado ? 'check' : 'content_copy'} className={`text-[16px] ${copiado ? 'text-exito' : 'text-texto-2'}`} />
@@ -133,7 +133,7 @@ function VentanaQr({ inscripcion, evento, onCerrar }) {
               <a
                 href={qr.datos.qrImagenBase64Url}
                 download={`${folioInscripcion(inscripcion.id)}.png`}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 h-10 rounded-lg border border-borde bg-superficie text-sm font-semibold text-texto hover:bg-borde-suave"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 h-10 rounded-full vidrio-sutil text-sm font-semibold text-texto hover:bg-superficie/60"
               >
                 <Icono nombre="download" className="text-[18px]" />
                 Descargar imagen
@@ -353,7 +353,7 @@ export default function MisInscripciones() {
                     Enviada el {fechaHora(s.fechaSolicitud)}
                     {s.fechaResolucion && ` · Revisada el ${fechaHora(s.fechaResolucion)}`}
                   </p>
-                  {s.motivo && s.estado !== 'CANCELADO' && <p className="text-sm text-texto mt-2 rounded-lg bg-lienzo border border-borde-suave px-3 py-2">“{s.motivo}”</p>}
+                  {s.motivo && s.estado !== 'CANCELADO' && <p className="text-sm text-texto mt-2 rounded-xl vidrio-sutil px-3 py-2">“{s.motivo}”</p>}
                 </div>
                 <div className="flex flex-col items-end gap-3">
                   <Estado valor={s.estado} />

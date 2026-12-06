@@ -8,6 +8,7 @@ import { actualizarCategoria, buscarCategorias, crearCategoria, eliminarCategori
 import { listarEventos } from '../api/eventos';
 import { corto, filtrarCampo, limpiarEspacios, mismoNombre, primeraMayuscula, tieneLetra } from '../utils/validaciones';
 import Icono from '../components/Icono';
+import { GraficaDona } from '../components/Graficas';
 import {
   AreaTexto,
   Aviso,
@@ -28,6 +29,7 @@ import {
   Panel,
   SeccionFormulario,
   Segmentado,
+  Indicador,
   Tarjeta,
   TituloPagina,
   Vacio,
@@ -206,7 +208,7 @@ function ColorPersonalizado({ valor, onChange }) {
   // El espectro siempre se dibuja con luminosidad media para que se vean los tonos aunque el color sea negro o blanco
   const tonos = Array.from({ length: 7 }, (_, i) => `hsl(${i * 60} 100% 50%)`).join(', ');
   return (
-    <div className="rounded-xl border border-borde bg-lienzo p-3">
+    <div className="vidrio-sutil rounded-2xl p-3">
       <div className="flex gap-3">
         <div
           {...espectro}
@@ -592,7 +594,7 @@ function DetalleCategoria({ categoria, esAdmin, onCerrar, onEditar, onBaja, onRe
     <Panel abierto={!!categoria} onCerrar={onCerrar} titulo="Detalle de la categoría" subtitulo="Información de la categoría y eventos que la usan." pie={pie}>
       {categoria && (
         <>
-          <div className="mb-6 rounded-xl border border-borde bg-lienzo p-4">
+          <div className="mb-6 vidrio-sutil rounded-2xl p-4">
             <div className="flex items-center gap-3">
               <PuntoColor color={categoria.colorIdentificador} className="size-5" />
               <p className="min-w-0 font-titulo text-lg font-semibold text-texto break-words">{categoria.nombre}</p>
@@ -628,7 +630,7 @@ function DetalleCategoria({ categoria, esAdmin, onCerrar, onEditar, onBaja, onRe
           ) : lista.length === 0 ? (
             <Vacio icono="event_busy" titulo="Ningún evento usa esta categoría" />
           ) : (
-            <ul className="escalonado divide-y divide-borde rounded-xl border border-borde">
+            <ul className="escalonado divide-y divide-borde-suave vidrio-sutil rounded-2xl overflow-hidden">
               {[...lista]
                 .sort((a, b) => b.id - a.id)
                 .map((e) => (
@@ -711,6 +713,13 @@ export default function Categorias() {
     return m;
   }, [eventos.datos]);
   const usosDe = (c) => usos?.get(c.id) ?? 0;
+  // (dic-2026) Dona de eventos por categoria, con el color de cada una
+  const activas = (catalogo.datos ?? []).filter((c) => c.estatus !== 0);
+  const dona = activas
+    .map((c) => ({ etiqueta: c.nombre, valor: usosDe(c), color: c.colorIdentificador }))
+    .filter((d) => d.valor > 0)
+    .sort((a, b) => b.valor - a.valor);
+  const masUsada = dona[0];
 
   const ordenar = ORDENES.find((o) => o.valor === orden).fn;
   const lista = useMemo(
@@ -778,6 +787,32 @@ export default function Categorias() {
         )}
       </TituloPagina>
 
+      {catalogo.datos && (
+        <div className="grid lg:grid-cols-3 gap-6 mb-6">
+          <Tarjeta className="lg:col-span-2 p-6">
+            <p className="font-titulo text-lg font-semibold text-texto">Eventos por categoría</p>
+            <p className="text-sm text-texto-2 mb-5">Cuántos eventos usa cada categoría activa.</p>
+            {!eventos.datos ? (
+              <p className="text-sm text-texto-2">{eventos.error ? 'El servicio de eventos no respondió.' : 'Cargando eventos...'}</p>
+            ) : dona.length ? (
+              <GraficaDona datos={dona} titulo="Eventos" />
+            ) : (
+              <p className="text-sm text-texto-2">Todavía no hay eventos con categoría.</p>
+            )}
+          </Tarjeta>
+          <div className="escalonado grid gap-4 content-start">
+            <Indicador icono="sell" titulo="Categorías activas" valor={activas.length} detalle={`${(catalogo.datos ?? []).length - activas.length} dadas de baja`} />
+            <Indicador
+              icono="trending_up"
+              tono="oro"
+              titulo="La más usada"
+              valor={masUsada ? masUsada.valor : 0}
+              detalle={masUsada ? `Eventos de ${masUsada.etiqueta}` : 'Sin eventos todavía'}
+            />
+          </div>
+        </div>
+      )}
+
       <Tarjeta>
         <div className="flex flex-wrap items-center gap-3 p-4 border-b border-borde">
           <Entrada
@@ -822,7 +857,7 @@ export default function Categorias() {
               {/* table-fixed: cada registro ocupa un solo renglon; lo que no cabe termina en "..." y se ve completo en el globo */}
               <table className="w-full min-w-[760px] table-fixed text-left">
                 <thead>
-                  <tr className="etiqueta text-texto-2 bg-lienzo">
+                  <tr className="etiqueta text-texto-2 bg-borde-suave/40">
                     <th className="w-[30%] px-5 py-2.5 font-semibold">Categoría</th>
                     <th className="px-3 py-2.5 font-semibold">Descripción</th>
                     <th className="w-24 px-3 py-2.5 font-semibold text-center">Eventos</th>
@@ -835,7 +870,7 @@ export default function Categorias() {
                     const activa = c.estatus !== 0;
                     const n = usosDe(c);
                     return (
-                      <tr key={c.id} id={`categoria-${c.id}`} className={`scroll-mt-24 border-t border-borde-suave transition-colors duration-700 ${resaltada === c.id ? 'bg-marino-tinte' : 'hover:bg-lienzo'}`}>
+                      <tr key={c.id} id={`categoria-${c.id}`} className={`scroll-mt-24 border-t border-borde-suave transition-colors duration-700 ${resaltada === c.id ? 'bg-marino-tinte' : 'hover:bg-superficie/50'}`}>
                         <td className="px-5 py-2.5">
                           <Globo texto={`${c.nombre} · Clic para ver el detalle`} className="block">
                             <button type="button" onClick={() => setDetalle(c)} aria-label={`Ver el detalle de ${c.nombre}`} className="group flex w-full min-w-0 items-center gap-3 text-left">

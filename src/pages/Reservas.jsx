@@ -19,9 +19,62 @@ const RANGOS = [
   { valor: 'pasada', texto: 'Semana pasada', calc: () => [sumarDias(lunesDe(hoyIso()), -7), sumarDias(lunesDe(hoyIso()), -1)] },
 ];
 
+// Barras apiladas: cuantas reservas hay cada dia del rango, partidas por estado (diseno Stitch v2)
+const ESTADOS_GRAFICA = [
+  ['RESERVADA', 'Reservada', 'var(--color-marino)'],
+  ['EN_CURSO', 'En curso', 'var(--color-info)'],
+  ['CONCLUIDA', 'Concluida', 'var(--color-exito)'],
+  ['LIBERADA', 'Liberada', 'var(--color-tenue)'],
+];
+
+function GraficaEstados({ lista, desde, hasta }) {
+  const dias = diasEntre(desde, hasta);
+  const columnas = dias.map((c) => {
+    const delDia = lista.filter((r) => r.fecha === c);
+    return { c, partes: ESTADOS_GRAFICA.map(([e]) => delDia.filter((r) => estadoVisible(r) === e).length), total: delDia.length };
+  });
+  const max = Math.max(1, ...columnas.map((x) => x.total));
+  const totales = ESTADOS_GRAFICA.map((_, i) => columnas.reduce((s, x) => s + x.partes[i], 0));
+  return (
+    <Tarjeta className="p-6 mb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-titulo text-lg font-semibold text-texto">Reservas por estado</h2>
+          <p className="text-sm text-texto-2 mt-0.5">Cada barra es un día del rango elegido.</p>
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto-2">
+          {ESTADOS_GRAFICA.map(([e, t, color], i) => (
+            <li key={e} className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full" style={{ background: color }} /> {t} <b className="text-texto tabular">{totales[i]}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-5 flex items-end gap-1.5 h-36" role="img" aria-label="Reservas por día y estado">
+        {columnas.map((x, i) => (
+          <div key={x.c} className="group relative flex-1 h-full flex flex-col justify-end items-center min-w-0">
+            <div
+              className="crecer-y w-full max-w-7 flex flex-col-reverse rounded-t-lg rounded-b-sm overflow-hidden bg-borde-suave/60"
+              style={{ height: `${x.total ? Math.max(6, (x.total / max) * 100) : 3}%`, animationDelay: `${i * 30}ms` }}
+            >
+              {x.partes.map((n, j) => (n ? <span key={j} style={{ flexGrow: n, background: ESTADOS_GRAFICA[j][2] }} /> : null))}
+            </div>
+            <span className={`mt-1.5 text-[10px] tabular ${x.c === hoyIso() ? 'text-marino font-semibold' : 'text-tenue'}`}>{Number(x.c.slice(8))}</span>
+            {x.total > 0 && (
+              <span className="vidrio-fuerte pointer-events-none absolute bottom-full mb-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-texto whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+                {fechaCorta(x.c)}: {x.total}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </Tarjeta>
+  );
+}
+
 function Fila({ r, d, puede, onMover, onLiberar }) {
   return (
-    <tr className="border-t border-borde-suave hover:bg-lienzo">
+    <tr className="border-t border-borde-suave transition-colors hover:bg-superficie/50">
       <td className="px-5 py-3 font-mono text-xs text-texto-2 whitespace-nowrap">{folio(r)}</td>
       <td className="px-3 py-3 text-sm font-medium text-texto">{nombreEvento(d.eventos, r.eventoId)}</td>
       <td className="px-3 py-3 text-sm text-texto-2">{nombreEspacio(d.espacios, r.espacioId)}</td>
@@ -53,7 +106,7 @@ function Tabla({ lista, ...resto }) {
     <div className="overflow-x-auto scroll-fino">
       <table className="w-full min-w-[760px] text-left">
         <thead>
-          <tr className="etiqueta text-texto-2 bg-lienzo">
+          <tr className="etiqueta text-texto-2 bg-borde-suave/40">
             <th className="px-5 py-2.5 font-semibold">Folio</th>
             <th className="px-3 py-2.5 font-semibold">Evento</th>
             <th className="px-3 py-2.5 font-semibold">Espacio</th>
@@ -198,6 +251,8 @@ export default function Reservas() {
           </Selector>
         </div>
       </Tarjeta>
+
+      {d && <GraficaEstados lista={lista} desde={desde} hasta={hasta} />}
 
       <div className="mb-4">
         <Pestanas
