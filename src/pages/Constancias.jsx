@@ -11,10 +11,12 @@ import {
   descargarConstancia,
   disponiblesDeEvento,
   emitirEnLote,
+  validarFolio,
 } from '../api/misServicios';
 import { ROLES_QUE_RESERVAN } from '../utils/formato';
 import Icono from '../components/Icono';
 import {
+  Aviso,
   AvisoTemporal,
   Boton,
   Campo,
@@ -295,6 +297,84 @@ function PorEvento({ sesion, onMensaje }) {
   );
 }
 
+// ---------- Validar constancia (todos los roles) ----------
+// Cualquiera puede comprobar que un folio existe; muestra a nombre de quien y de que evento es.
+function ValidarConstancia() {
+  const [folio, setFolio] = useState('');
+  const [buscando, setBuscando] = useState(false);
+  const [resultado, setResultado] = useState(null); // { estado: 'valida' | 'no-existe' | 'error', datos?, folio }
+
+  const limpio = folio.trim().toUpperCase();
+
+  const validar = async (e) => {
+    e.preventDefault();
+    if (!limpio) return;
+    setBuscando(true);
+    setResultado(null);
+    try {
+      const datos = await validarFolio(limpio);
+      setResultado(datos ? { estado: 'valida', datos, folio: limpio } : { estado: 'no-existe', folio: limpio });
+    } catch (err) {
+      setResultado({
+        estado: 'error',
+        folio: limpio,
+        mensaje: err?.status === 0 ? 'El servicio de constancias no responde. Inténtalo en un momento.' : 'No se pudo validar el folio. Inténtalo de nuevo.',
+      });
+    } finally {
+      setBuscando(false);
+    }
+  };
+
+  return (
+    <Tarjeta className="p-5 max-w-xl">
+      <form onSubmit={validar} className="flex flex-col gap-4">
+        <Campo etiqueta="Folio de la constancia" ayuda="Viene impreso en el PDF, por ejemplo CONST-1A2B3C4D.">
+          <Entrada
+            icono="verified"
+            value={folio}
+            onChange={(e) => setFolio(e.target.value)}
+            placeholder="CONST-XXXXXXXX"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Campo>
+        <div>
+          <Boton type="submit" icono="search" cargando={buscando} disabled={!limpio}>
+            Validar
+          </Boton>
+        </div>
+      </form>
+
+      {resultado?.estado === 'valida' && (
+        <Aviso tipo="exito" titulo="Constancia válida" className="mt-5">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt className="text-texto-2">Folio</dt>
+            <dd className="font-mono">{resultado.datos.folioUnico}</dd>
+            <dt className="text-texto-2">Otorgada a</dt>
+            <dd>{resultado.datos.nombreEstudiante || '—'}</dd>
+            <dt className="text-texto-2">Evento</dt>
+            <dd>{resultado.datos.tituloEvento || '—'}</dd>
+            <dt className="text-texto-2">Emitida el</dt>
+            <dd>{fecha(resultado.datos.fechaEmision)}</dd>
+            <dt className="text-texto-2">Asistencia</dt>
+            <dd>{porcentaje(resultado.datos.porcentajeAsistencia)}</dd>
+          </dl>
+        </Aviso>
+      )}
+      {resultado?.estado === 'no-existe' && (
+        <Aviso tipo="error" titulo="Folio no encontrado" className="mt-5">
+          No existe ninguna constancia con el folio <span className="font-mono">{resultado.folio}</span>. Revisa que esté bien escrito.
+        </Aviso>
+      )}
+      {resultado?.estado === 'error' && (
+        <Aviso tipo="aviso" className="mt-5">
+          {resultado.mensaje}
+        </Aviso>
+      )}
+    </Tarjeta>
+  );
+}
+
 export default function Constancias() {
   const { sesion } = useAuth();
   const esStaff = ROLES_QUE_RESERVAN.includes(sesion.rol);
@@ -310,23 +390,30 @@ export default function Constancias() {
       >
         {mensaje && <AvisoTemporal key={mensaje.id} mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
       </TituloPagina>
-      {esStaff && (
-        <div className="mb-6">
-          <Pestanas
-            opciones={[
-              { valor: 'evento', texto: 'Por evento' },
-              { valor: 'mias', texto: 'Mis constancias' },
-            ]}
-            valor={pestana}
-            onChange={setPestana}
-          />
-        </div>
+      <div className="mb-6">
+        <Pestanas
+          opciones={[
+            ...(esStaff ? [{ valor: 'evento', texto: 'Por evento' }] : []),
+            { valor: 'mias', texto: 'Mis constancias' },
+            { valor: 'validar', texto: 'Validar constancia' },
+          ]}
+          valor={pestana}
+          onChange={setPestana}
+        />
+      </div>
+      {pestana === 'validar' ? (
+        <ValidarConstancia />
+      ) : pestana === 'evento' && esStaff ? (
+        <PorEvento sesion={sesion} onMensaje={avisar} />
+      ) : (
+        <MisConstancias sesion={sesion} onMensaje={avisar} />
       )}
-      {pestana === 'evento' && esStaff ? <PorEvento sesion={sesion} onMensaje={avisar} /> : <MisConstancias sesion={sesion} onMensaje={avisar} />}
-      <p className="mt-4 text-xs text-texto-2 flex items-center gap-1.5">
-        <Icono nombre="verified" className="text-[16px]" />
-        Cada constancia tiene un folio único con el que se puede validar.
-      </p>
+      {pestana !== 'validar' && (
+        <p className="mt-4 text-xs text-texto-2 flex items-center gap-1.5">
+          <Icono nombre="verified" className="text-[16px]" />
+          Cada constancia tiene un folio único. Puedes comprobarlo en la pestaña «Validar constancia».
+        </p>
+      )}
     </>
   );
 }

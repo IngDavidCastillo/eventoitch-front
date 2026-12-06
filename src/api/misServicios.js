@@ -55,6 +55,15 @@ export const emitirEnLote = async (eventoId, token) => pedir(await constancias(`
 export const configurarPorcentaje = async (eventoId, porcentajeMinimo, token) =>
   pedir(await constancias(`/evento/${eventoId}/porcentaje`), { metodo: 'PUT', cuerpo: { porcentajeMinimo }, token });
 export const descargarConstancia = async (folio, token) => descargar(await constancias(`/folio/${folio}/pdf`), token, `${folio}.pdf`);
+// GET /folio/{folio} es PUBLICO (sin token): sirve para validar una constancia. Si el folio no existe responde 404 -> null.
+export const validarFolio = async (folio) => {
+  try {
+    return await pedir(await constancias(`/folio/${encodeURIComponent(folio)}`));
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
+  }
+};
 
 // ---------- ms-notificaciones ----------
 const notificaciones = (ruta = '') => base('MS-NOTIFICACIONES', `/api/v1/notificaciones${ruta}`);
