@@ -68,7 +68,10 @@ export const AVISO_NOTIFICACIONES = 'notificaciones-cambiaron';
 const reportes = (ruta = '') => base('MS-REPORTES', `/api/v1/reportes${ruta}`);
 
 export const listarReportes = async (token) => pedir(await reportes(), { token });
-export const generarReporte = async (tipoReporte, token) => pedir(await reportes(), { metodo: 'POST', cuerpo: { tipoReporte }, token, tiempo: 30000 });
+// POST { tipoReporte, fechaDesde?, fechaHasta?, parametrosFiltro? }: las fechas ("2026-12-01") solo aplican a los reportes de eventos;
+// parametrosFiltro es el texto del periodo ("Mes: diciembre de 2026") que sale en el PDF como "Alcance".
+export const generarReporte = async (tipoReporte, periodo, token) =>
+  pedir(await reportes(), { metodo: 'POST', cuerpo: { tipoReporte, ...(periodo ?? {}) }, token, tiempo: 30000 });
 export const descargarReporte = async (id, token) => descargar(await reportes(`/${id}/pdf`), token, `reporte-${id}.pdf`);
 
 // ---------- ms-clima ----------
