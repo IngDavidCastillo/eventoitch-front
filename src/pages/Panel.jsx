@@ -8,35 +8,20 @@ import { useAuth } from '../context/AuthContext';
 import { useNuevaReserva } from '../components/layout/Shell';
 import useReservas from '../hooks/useReservas';
 import useDatos from '../hooks/useDatos';
-import Contador from '../components/Contador';
 import ClimaPanel from '../components/ClimaPanel';
 import ClimaActual from '../components/ClimaActual';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { listarUsuarios } from '../api/usuarios';
 import Icono from '../components/Icono';
-import { Aviso, Boton, Esqueleto, EsqueletoTabla, Estado, ErrorServicio, EncabezadoTarjeta, Tarjeta, Vacio, Avatar } from '../components/ui';
+import { Aviso, Boton, Indicador, EsqueletoTabla, Estado, ErrorServicio, EncabezadoTarjeta, Tarjeta, Vacio, Avatar } from '../components/ui';
 import { ROLES_QUE_RESERVAN, documento, folio, nombreCompleto, nombreEspacio, nombreEvento, nombreTipo, saludo } from '../utils/formato';
 import { estadoVisible, fechaCorta, fechaLarga, haceCuanto, horas, hoyIso, lunesDe, sumarDias } from '../utils/fechas';
 
 const HORAS_HABILES = 40; // 8 h x 5 dias, como en el diseno
 
-function Kpi({ titulo, valor, detalle, chip, cargando }) {
-  return (
-    <Tarjeta className="p-5">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-texto-2">{titulo}</p>
-        {chip}
-      </div>
-      {cargando ? (
-        <Esqueleto className="h-8 w-20 mt-3" />
-      ) : (
-        <p className="aparecer font-titulo text-[32px] font-semibold text-texto mt-2 tabular leading-tight">
-          <Contador valor={valor} />
-        </p>
-      )}
-      <p className="text-xs text-texto-2 mt-1">{detalle}</p>
-    </Tarjeta>
-  );
+// (dic-2026) Tarjeta de numero del rediseno: la misma de Usuarios, con icono de color
+function Kpi({ titulo, valor, detalle, chip, cargando, icono, tono }) {
+  return <Indicador titulo={titulo} valor={valor} detalle={detalle} extra={chip} cargando={cargando} icono={icono} tono={tono} />;
 }
 
 function Ocupacion({ espacios, reservas }) {
@@ -61,7 +46,7 @@ function Ocupacion({ espacios, reservas }) {
               </p>
             </div>
             <div className={`mt-2 h-2.5 rounded-full ${mant ? 'rayado bg-borde-suave' : 'bg-borde-suave'}`}>
-              {!mant && <div className={`h-full rounded-full ${pct >= 70 ? 'bg-marino' : 'bg-info'}`} style={{ width: `${pct}%` }} />}
+              {!mant && <div className={`crecer-x h-full rounded-full bg-gradient-to-r ${pct >= 70 ? 'from-marino/70 to-marino' : 'from-info/60 to-info'}`} style={{ width: `${pct}%` }} />}
             </div>
           </div>
         );
@@ -121,7 +106,7 @@ function UltimasReservas({ reservas, espacios, eventos }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-y border-borde bg-lienzo text-left etiqueta text-[11px] text-texto-2">
+              <tr className="bg-borde-suave/40 text-left etiqueta text-[11px] text-texto-2">
                 <th className="px-5 py-3">Folio</th>
                 <th className="px-3 py-3">Fecha</th>
                 <th className="px-3 py-3">Horario</th>
@@ -133,7 +118,7 @@ function UltimasReservas({ reservas, espacios, eventos }) {
             </thead>
             <tbody className="escalonado">
               {ultimas.map((r) => (
-                <tr key={r.id} className="border-b border-borde-suave last:border-0 hover:bg-lienzo">
+                <tr key={r.id} className="border-b border-borde-suave last:border-0 hover:bg-superficie/50">
                   <td className="px-5 py-3 font-mono text-xs text-texto-2 whitespace-nowrap">{folio(r)}</td>
                   <td className="px-3 py-3 whitespace-nowrap tabular">{fechaCorta(r.fecha)}</td>
                   <td className="px-3 py-3 whitespace-nowrap tabular">
@@ -245,19 +230,21 @@ export default function Panel() {
         <>
           <div className="escalonado grid grid-cols-2 xl:grid-cols-4 gap-4">
             {esAdmin ? (
-              <Kpi titulo="Usuarios activos" valor={usuarios.datos?.length ?? '—'} detalle="Cuentas con estado ACTIVO" cargando={usuarios.cargando && !usuarios.datos} />
+              <Kpi icono="group" titulo="Usuarios activos" valor={usuarios.datos?.length ?? '—'} detalle="Cuentas con estado ACTIVO" cargando={usuarios.cargando && !usuarios.datos} />
             ) : (
-              <Kpi titulo="Espacios disponibles" valor={espaciosOk.length} detalle={`${enMantenimiento.length} en mantenimiento`} cargando={!d} />
+              <Kpi icono="meeting_room" tono="exito" titulo="Espacios disponibles" valor={espaciosOk.length} detalle={`${enMantenimiento.length} en mantenimiento`} cargando={!d} />
             )}
-            <Kpi titulo="Reservas esta semana" valor={semana.length} detalle={`${totalHrs} horas apartadas`} cargando={!d} />
+            <Kpi icono="event_available" tono="info" titulo="Reservas esta semana" valor={semana.length} detalle={`${totalHrs} horas apartadas`} cargando={!d} />
             <Kpi
+              icono="donut_large"
+              tono="oro"
               titulo="Ocupación de espacios"
               valor={`${ocupacion}%`}
               detalle={`Promedio sobre ${HORAS_HABILES} hrs hábiles`}
               cargando={!d}
               chip={ocupacion >= 70 && <span className="rounded-md border border-oro-borde bg-oro-tinte px-2 py-0.5 text-[11px] font-semibold text-oro-texto">Alta</span>}
             />
-            <Kpi titulo="Eventos esta semana" valor={eventosSemana} detalle="Con al menos una reserva" cargando={!d} />
+            <Kpi icono="celebration" tono="exito" titulo="Eventos esta semana" valor={eventosSemana} detalle="Con al menos una reserva" cargando={!d} />
           </div>
 
           <div className="grid xl:grid-cols-3 gap-6 mt-6">
@@ -280,11 +267,11 @@ export default function Panel() {
             <Tarjeta className="p-5">
               <p className="etiqueta text-texto-2">Resumen de la semana</p>
               <div className="grid grid-cols-2 gap-3 mt-4">
-                <div className="rounded-lg bg-lienzo p-3">
+                <div className="vidrio-sutil rounded-2xl p-3">
                   <p className="font-titulo text-2xl font-semibold tabular">{d ? semana.length : '—'}</p>
                   <p className="text-xs text-texto-2">Reservas en el campus</p>
                 </div>
-                <div className="rounded-lg bg-lienzo p-3">
+                <div className="vidrio-sutil rounded-2xl p-3">
                   <p className="font-titulo text-2xl font-semibold tabular">{d ? eventosSemana : '—'}</p>
                   <p className="text-xs text-texto-2">Eventos programados</p>
                 </div>
@@ -305,8 +292,8 @@ export default function Panel() {
             ) : (
               <ul className="escalonado px-5 pb-5 space-y-3">
                 {proximas.map((r) => (
-                  <li key={r.id} className="flex items-center gap-4 rounded-xl border border-borde p-4">
-                    <div className="w-14 text-center rounded-lg border border-borde py-1.5">
+                  <li key={r.id} className="flex items-center gap-4 vidrio-sutil elevar rounded-2xl p-4">
+                    <div className="w-14 text-center rounded-xl bg-marino-tinte text-marino py-1.5">
                       <p className="font-titulo text-lg font-semibold leading-none tabular">{Number(r.fecha.slice(8))}</p>
                       <p className="etiqueta text-[10px] text-texto-2 mt-1">{fechaCorta(r.fecha).split(' ').pop()}</p>
                     </div>

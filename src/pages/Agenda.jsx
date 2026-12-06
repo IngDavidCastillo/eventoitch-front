@@ -8,6 +8,8 @@ import useReservas from '../hooks/useReservas';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { liberarReserva } from '../api/agenda';
 import Icono from '../components/Icono';
+import Contador from '../components/Contador';
+import { Anillo, GraficaBarras } from '../components/Graficas';
 import { Aviso, Boton, Estado, ErrorServicio, Esqueleto, Modal, Segmentado, Tarjeta } from '../components/ui';
 import { MARGEN_MINUTOS, ROLES_QUE_RESERVAN, folio, nombreEspacio, nombreEvento } from '../utils/formato';
 import { preferencia } from '../utils/preferencias';
@@ -21,7 +23,7 @@ const ALTO = 56; // px por hora
 // asi se ve bien en modo claro y en modo oscuro.
 const COLORES = ['var(--color-marino)', '#12b76a', '#7a5af8', '#f79009', '#2e90fa', '#b38e5d'].map((borde) => [
   borde,
-  `color-mix(in srgb, ${borde} 14%, var(--color-superficie))`,
+  `color-mix(in srgb, ${borde} 16%, color-mix(in srgb, var(--color-superficie) 70%, transparent))`,
 ]);
 const colorDe = (espacios, id) => COLORES[Math.max(0, espacios.findIndex((e) => e.id === id)) % COLORES.length];
 
@@ -86,7 +88,7 @@ function Preparacion({ r, espacios, compacto }) {
       aria-hidden="true"
       title={`Preparación de ${nombreEspacio(espacios, r.espacioId)} (${MARGEN_MINUTOS} min)`}
       style={{ top, height: alto, borderLeftColor: borde }}
-      className="absolute left-1 right-1 rounded-md border border-dashed border-borde border-l-[3px] rayado px-1.5 flex items-center overflow-hidden pointer-events-none opacity-80"
+      className="absolute left-1 right-1 rounded-xl border border-dashed border-borde border-l-[3px] rayado px-1.5 flex items-center overflow-hidden pointer-events-none opacity-80"
     >
       {!compacto && alto > 14 && <span className="text-[10px] text-texto-2 truncate">Preparación</span>}
     </div>
@@ -103,7 +105,7 @@ function Bloque({ r, espacios, eventos, onClick, compacto }) {
     <button
       onClick={() => onClick(r)}
       style={{ top, height: alto, borderLeftColor: liberada ? 'var(--color-tenue)' : borde, background: liberada ? 'var(--color-borde-suave)' : fondo }}
-      className={`aparecer absolute left-1 right-1 rounded-md border border-borde border-l-[3px] px-1.5 py-1 text-left overflow-hidden hover:shadow-md hover:-translate-y-px transition-[box-shadow,translate] ${liberada ? 'rayado' : ''} ${concluida ? 'opacity-60' : ''}`}
+      className={`aparecer absolute left-1 right-1 rounded-xl border border-white/60 border-l-[3px] px-2 py-1 text-left overflow-hidden shadow-sm backdrop-blur-md hover:shadow-lg hover:-translate-y-0.5 transition-[box-shadow,translate] ${liberada ? 'rayado' : ''} ${concluida ? 'opacity-60' : ''}`}
     >
       <p className={`text-[11px] font-semibold leading-tight truncate ${liberada ? 'text-texto-2 line-through' : 'text-texto'}`}>{nombreEvento(eventos, r.eventoId)}</p>
       {!compacto && alto > 34 && <p className="text-[10px] text-texto-2 truncate">{nombreEspacio(espacios, r.espacioId)}</p>}
@@ -185,6 +187,66 @@ function Detalle({ r, datos, puede, onCerrar, onMover, onLiberado }) {
   );
 }
 
+// Numeros de la semana que se esta viendo (solo reservas RESERVADA): ocupacion, horas por dia y espacio mas usado.
+// La ocupacion compara las horas reservadas contra las horas que hay entre 07:00 y 21:00 de lunes a sabado en
+// todos los espacios.
+function ResumenSemana({ d, lunes }) {
+  const dias = diasEntre(lunes, sumarDias(lunes, 6));
+  const reservadas = d.reservas.filter((r) => r.estado === 'RESERVADA');
+  const horas = (r) => Math.max(0, (minutos(r.horaFin) - minutos(r.horaInicio)) / 60);
+  const porDia = dias.map((c) => ({
+    etiqueta: diaSemana(c).slice(0, 3),
+    valor: Math.round(reservadas.filter((r) => r.fecha === c).reduce((s, r) => s + horas(r), 0) * 10) / 10,
+  }));
+  const total = porDia.reduce((s, x) => s + x.valor, 0);
+  const disponibles = Math.max(1, d.espacios.length) * 6 * (FIN - INICIO);
+  const exacta = (total / disponibles) * 100;
+  // Con poca ocupacion se muestra un decimal para que no salga 0 % habiendo reservas
+  const ocupacion = Math.min(100, exacta > 0 && exacta < 10 ? Math.round(exacta * 10) / 10 : Math.round(exacta));
+  const porEspacio = {};
+  reservadas.forEach((r) => (porEspacio[r.espacioId] = (porEspacio[r.espacioId] ?? 0) + horas(r)));
+  const [masUsado, horasMas] = Object.entries(porEspacio).sort((a, b) => b[1] - a[1])[0] ?? [];
+  const cuantasMas = masUsado ? reservadas.filter((r) => String(r.espacioId) === masUsado).length : 0;
+
+  return (
+    <div className="escalonado grid md:grid-cols-[1fr_1.3fr_1fr] gap-4 mb-6">
+      <Tarjeta className="elevar p-5 flex items-center gap-4">
+        <Anillo valor={ocupacion} tamano={84} />
+        <div>
+          <p className="text-sm text-texto-2">Ocupación esta semana</p>
+          <p className="font-titulo text-2xl font-semibold text-texto tabular mt-1">
+            <Contador valor={`${ocupacion}%`} />
+          </p>
+          <p className="text-xs text-texto-2 mt-1">De lunes a sábado, 07:00 a 21:00</p>
+        </div>
+      </Tarjeta>
+      <Tarjeta className="elevar p-5">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-sm text-texto-2">Horas reservadas por día</p>
+          <p className="font-titulo text-lg font-semibold text-texto tabular">
+            <Contador valor={Math.round(total)} /> h
+          </p>
+        </div>
+        <GraficaBarras datos={porDia} alto={78} unidad=" h" className="mt-3" />
+      </Tarjeta>
+      <Tarjeta className="elevar p-5 flex items-center gap-4">
+        <span className="size-12 rounded-2xl bg-oro-tinte text-oro-texto grid place-items-center shrink-0">
+          <Icono nombre="emoji_events" className="text-[24px]" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm text-texto-2">Espacio más usado</p>
+          <p className="font-titulo text-lg font-semibold text-texto truncate mt-0.5">{masUsado ? nombreEspacio(d.espacios, Number(masUsado)) : 'Sin reservas'}</p>
+          {masUsado && (
+            <p className="text-xs text-texto-2 mt-0.5 tabular">
+              {cuantasMas} {cuantasMas === 1 ? 'reserva' : 'reservas'} · {Math.round(horasMas * 10) / 10} h
+            </p>
+          )}
+        </div>
+      </Tarjeta>
+    </div>
+  );
+}
+
 export default function Agenda() {
   const { sesion } = useAuth();
   const { abrir } = useNuevaReserva();
@@ -222,18 +284,18 @@ export default function Agenda() {
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div className="flex items-center gap-3">
           <h1 className="font-titulo text-2xl md:text-[28px] font-semibold text-texto">Agenda de espacios</h1>
-          <span className="hidden sm:inline rounded-full border border-borde bg-superficie px-2.5 py-0.5 text-xs font-semibold text-texto-2 first-letter:uppercase">{nombreMes(fecha)}</span>
+          <span className="vidrio-sutil hidden sm:inline rounded-full px-3 py-1 text-xs font-semibold text-texto-2 first-letter:uppercase">{nombreMes(fecha)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-lg border border-borde bg-superficie h-10">
-            <button onClick={() => setFecha(hoyIso())} className="px-3 h-full text-sm font-medium border-r border-borde hover:bg-borde-suave rounded-l-lg">
+          <div className="vidrio-sutil flex items-center rounded-full h-10 p-1">
+            <button onClick={() => setFecha(hoyIso())} className="px-3 h-full text-sm font-semibold rounded-full bg-superficie shadow-sm hover:bg-superficie/80">
               Hoy
             </button>
-            <button onClick={() => mover(-1)} aria-label="Anterior" className="px-2 h-full hover:bg-borde-suave">
+            <button onClick={() => mover(-1)} aria-label="Anterior" className="ml-1 px-1.5 h-full rounded-full hover:bg-superficie/60">
               <Icono nombre="chevron_left" className="text-[20px]" />
             </button>
             <span className="px-2 text-sm font-semibold tabular min-w-[150px] text-center first-letter:uppercase">{vista === 'semana' ? rangoSemana(lunes) : fechaCorta(fecha)}</span>
-            <button onClick={() => mover(1)} aria-label="Siguiente" className="px-2 h-full hover:bg-borde-suave rounded-r-lg">
+            <button onClick={() => mover(1)} aria-label="Siguiente" className="px-1.5 h-full rounded-full hover:bg-superficie/60">
               <Icono nombre="chevron_right" className="text-[20px]" />
             </button>
           </div>
@@ -252,6 +314,8 @@ export default function Agenda() {
           )}
         </div>
       </div>
+
+      {d && <ResumenSemana d={d} lunes={lunes} />}
 
       {/* Selector de dia en celular */}
       {vista === 'dia' && (
@@ -328,7 +392,7 @@ export default function Agenda() {
           ) : (
             <div className="overflow-x-auto scroll-fino">
               <div style={{ minWidth: vista === 'semana' ? 760 : 0 }}>
-                <div className="grid border-b border-borde sticky top-0 bg-superficie z-10" style={{ gridTemplateColumns: `56px repeat(${columnas.length}, 1fr)` }}>
+                <div className="grid border-b border-borde sticky top-0 bg-superficie/70 backdrop-blur-xl z-10" style={{ gridTemplateColumns: `56px repeat(${columnas.length}, 1fr)` }}>
                   <div className="text-[10px] text-texto-2 text-center py-2 leading-tight">
                     GMT-6
                     <br />
@@ -337,9 +401,9 @@ export default function Agenda() {
                   {columnas.map((c) => {
                     const hoy = c === hoyIso();
                     return (
-                      <div key={c} className={`text-center py-2 border-l border-borde ${hoy ? 'bg-marino-tinte/60' : ''}`}>
+                      <div key={c} className={`text-center py-2.5 border-l border-borde/70 ${hoy ? 'bg-marino-tinte/60' : ''}`}>
                         <p className={`text-[11px] uppercase ${hoy ? 'text-marino font-semibold' : 'text-texto-2'}`}>{diaSemana(c)}</p>
-                        <p className={`font-titulo text-lg font-semibold tabular ${hoy ? 'text-marino' : 'text-texto'}`}>{Number(c.slice(8))}</p>
+                        <p className={`font-titulo text-lg font-semibold tabular mx-auto size-8 grid place-items-center rounded-full ${hoy ? 'bg-marino text-white shadow-md' : 'text-texto'}`}>{Number(c.slice(8))}</p>
                       </div>
                     );
                   })}
@@ -376,8 +440,8 @@ export default function Agenda() {
                         ))}
                         {c === hoyIso() && lineaAhora > 0 && lineaAhora < ALTO * (FIN - INICIO) && (
                           <div className="absolute left-0 right-0 z-10 pointer-events-none" style={{ top: lineaAhora }}>
-                            <div className="h-0.5 bg-peligro relative">
-                              <span className="absolute -left-1 -top-1 size-2.5 rounded-full bg-peligro" />
+                            <div className="h-0.5 bg-peligro relative shadow-[0_0_8px_var(--color-peligro)]">
+                              <span className="absolute -left-1 -top-1 size-2.5 rounded-full bg-peligro animate-pulse" />
                             </div>
                           </div>
                         )}

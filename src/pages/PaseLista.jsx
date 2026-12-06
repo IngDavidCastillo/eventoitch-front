@@ -134,7 +134,7 @@ function Camara({ activa, onCodigo, ocupado }) {
 
   if (!activa) {
     return (
-      <div className="aspect-[4/3] rounded-xl border border-dashed border-borde bg-lienzo grid place-items-center text-center p-6">
+      <div className="aspect-[4/3] rounded-2xl border border-dashed border-borde bg-borde-suave/30 grid place-items-center text-center p-6">
         <div>
           <span className="mx-auto size-12 rounded-full bg-marino-tinte text-marino grid place-items-center mb-3">
             <Icono nombre="photo_camera" className="text-[24px]" />
@@ -452,7 +452,7 @@ export default function PaseLista() {
             <Camara activa={camara} onCodigo={registrar} ocupado={ocupado} />
             <div className="mt-4 min-h-[76px]">
               {enviando ? (
-                <div className="rounded-xl border border-borde bg-lienzo p-4 flex items-center gap-3 text-sm text-texto-2">
+                <div className="vidrio-sutil rounded-2xl p-4 flex items-center gap-3 text-sm text-texto-2">
                   <Icono nombre="progress_activity" className="text-[22px] animate-spin text-marino" />
                   Revisando el pase...
                 </div>

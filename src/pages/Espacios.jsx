@@ -55,6 +55,7 @@ import {
   Panel,
   SeccionFormulario,
   Segmentado,
+  Indicador,
   Tarjeta,
   TituloPagina,
   Vacio,
@@ -660,7 +661,7 @@ function FormularioEspacio({ abierto, modo, espacio, catalogo, catalogoListo, vi
               </div>
             )}
             <div>
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-borde bg-lienzo px-4 py-3">
+              <div className="flex items-center justify-between gap-3 vidrio-sutil rounded-2xl px-4 py-3">
                 <span className="flex items-center gap-2 text-sm text-texto">
                   <Icono nombre={form.aireLibre ? 'wb_sunny' : 'roofing'} className="text-[20px] text-marino" />
                   <span>
@@ -768,7 +769,7 @@ function DetalleEspacio({ espacio, esAdmin, servidor, version, onCerrar, onEdita
     <Panel abierto={!!espacio} onCerrar={onCerrar} titulo="Detalle del espacio" subtitulo="Información del espacio y eventos que lo usan." pie={pie}>
       {espacio && (
         <>
-          <div className="mb-6 overflow-hidden rounded-xl border border-borde bg-lienzo">
+          <div className="mb-6 overflow-hidden vidrio-sutil rounded-2xl">
             <FotoEspacio servidor={servidor} espacio={espacio} version={version} className="aspect-video w-full" icono="text-[48px]" completa />
             <div className="p-4">
               <p className="font-titulo text-lg font-semibold text-texto break-words">{espacio.nombre}</p>
@@ -811,7 +812,7 @@ function DetalleEspacio({ espacio, esAdmin, servidor, version, onCerrar, onEdita
           ) : lista.length === 0 ? (
             <Vacio icono="event_busy" titulo="Ningún evento usa este espacio" />
           ) : (
-            <ul className="escalonado divide-y divide-borde rounded-xl border border-borde">
+            <ul className="escalonado divide-y divide-borde-suave vidrio-sutil rounded-2xl overflow-hidden">
               {[...lista]
                 .sort((a, b) => b.id - a.id)
                 .map((e) => (
@@ -897,7 +898,7 @@ function GestorTipos({ abierto, tipos, cargando, falla, onReintentar, onCerrar, 
   return (
     <Panel abierto={abierto} onCerrar={onCerrar} titulo="Tipos de espacio" subtitulo="Aula, auditorio, explanada... Los espacios eligen uno de estos tipos.">
       <div className="grid gap-4">
-        <div className="grid gap-2 rounded-lg border border-borde p-3">
+        <div className="grid gap-2 vidrio-sutil rounded-2xl p-3">
           <span className="text-sm font-medium text-texto">Nuevo tipo</span>
           <Entrada icono="category" placeholder="Nombre, ej. Explanada" value={nuevo.nombre} maxLength={50} onChange={(e) => setNuevo((n) => ({ ...n, nombre: e.target.value }))} />
           <Entrada icono="notes" placeholder="Descripción (opcional)" value={nuevo.descripcion} maxLength={150} onChange={(e) => setNuevo((n) => ({ ...n, descripcion: e.target.value }))} />
@@ -919,7 +920,7 @@ function GestorTipos({ abierto, tipos, cargando, falla, onReintentar, onCerrar, 
         ) : (
           <ul className="grid gap-2">
             {(tipos ?? []).map((t) => (
-              <li key={t.id} className={`rounded-lg border border-borde p-3 ${t.estatus === 0 ? 'opacity-60' : ''}`}>
+              <li key={t.id} className={`vidrio-sutil rounded-2xl p-3 ${t.estatus === 0 ? 'opacity-60' : ''}`}>
                 {editando?.id === t.id ? (
                   <div className="grid gap-2">
                     <Entrada value={editando.nombre} maxLength={50} onChange={(e) => setEditando((x) => ({ ...x, nombre: e.target.value }))} />
@@ -1057,6 +1058,18 @@ export default function Espacios() {
     return `${p} ${p === 1 ? 'evento próximo' : 'eventos próximos'} · ${usosDe(e)} en total`;
   };
 
+  // (dic-2026) Numeros de arriba, sobre los espacios activos (no dependen de la busqueda ni de los filtros)
+  const resumen = useMemo(() => {
+    const activos = (catalogo.datos ?? []).filter((e) => e.estatus !== 0);
+    return {
+      activos: activos.length,
+      disponibles: activos.filter((e) => e.estado !== 'MANTENIMIENTO').length,
+      mantenimiento: activos.filter((e) => e.estado === 'MANTENIMIENTO').length,
+      capacidad: activos.reduce((t, e) => t + (Number(e.capacidad) || 0), 0),
+      aireLibre: activos.filter((e) => e.esAlAireLibre).length,
+    };
+  }, [catalogo.datos]);
+
   const ordenar = ORDENES.find((o) => o.valor === orden).fn;
   const lista = useMemo(
     () =>
@@ -1159,6 +1172,15 @@ export default function Espacios() {
         )}
       </TituloPagina>
 
+      {catalogo.datos && (
+        <div className="escalonado grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+          <Indicador icono="location_city" titulo="Espacios activos" valor={resumen.activos} detalle={`${resumen.aireLibre} al aire libre`} />
+          <Indicador icono="check_circle" tono="exito" titulo="Disponibles" valor={resumen.disponibles} detalle="Se pueden reservar hoy" />
+          <Indicador icono="construction" tono={resumen.mantenimiento ? 'aviso' : 'info'} titulo="En mantenimiento" valor={resumen.mantenimiento} detalle="No se pueden reservar" />
+          <Indicador icono="groups" tono="oro" titulo="Capacidad total" valor={resumen.capacidad.toLocaleString('es-MX')} detalle="Personas, sumando todos" />
+        </div>
+      )}
+
       <Tarjeta>
         <div className="flex flex-wrap items-center gap-3 p-4 border-b border-borde">
           <Entrada
@@ -1219,7 +1241,7 @@ export default function Espacios() {
                   <li
                     key={e.id}
                     data-espacio={e.id}
-                    className={`scroll-mt-24 flex min-w-0 flex-col overflow-hidden rounded-xl border border-borde transition-colors duration-700 ${resaltado === e.id ? 'bg-marino-tinte' : 'bg-superficie'}`}
+                    className={`scroll-mt-24 flex min-w-0 flex-col overflow-hidden vidrio-sutil elevar rounded-2xl transition-colors duration-700 ${resaltado === e.id ? '!bg-marino-tinte' : ''}`}
                   >
                     <button type="button" onClick={() => setDetalle(e)} aria-label={`Ver el detalle de ${e.nombre}`} className="group block min-w-0 flex-1 text-left">
                       <FotoEspacio servidor={servidor} espacio={e} version={version} className="h-36 w-full" icono="text-[40px]" />
@@ -1262,7 +1284,7 @@ export default function Espacios() {
               {/* table-fixed: cada registro ocupa un solo renglon; lo que no cabe termina en "..." y se ve completo en el globo */}
               <table className="w-full min-w-[1060px] table-fixed text-left">
                 <thead>
-                  <tr className="etiqueta text-texto-2 bg-lienzo">
+                  <tr className="etiqueta text-texto-2 bg-borde-suave/40">
                     <th className="w-[23%] px-5 py-2.5 font-semibold">Espacio</th>
                     <th className="w-44 px-3 py-2.5 font-semibold">Tipo</th>
                     <th className="w-24 px-3 py-2.5 font-semibold text-right">Capacidad</th>
@@ -1270,7 +1292,7 @@ export default function Espacios() {
                     <th className="w-24 px-3 py-2.5 font-semibold text-center">
                       <Globo texto="Eventos por realizarse (sin contar los cancelados ni los finalizados)">Próximos</Globo>
                     </th>
-                    <th className="w-36 px-3 py-2.5 font-semibold">Estado</th>
+                    <th className="w-44 px-3 py-2.5 font-semibold">Estado</th>
                     {esAdmin && <th className="w-[200px] px-4 py-2.5" />}
                   </tr>
                 </thead>
@@ -1279,7 +1301,7 @@ export default function Espacios() {
                     const activo = e.estatus !== 0;
                     const n = proximosDe(e);
                     return (
-                      <tr key={e.id} data-espacio={e.id} className={`scroll-mt-24 border-t border-borde-suave transition-colors duration-700 ${resaltado === e.id ? 'bg-marino-tinte' : 'hover:bg-lienzo'}`}>
+                      <tr key={e.id} data-espacio={e.id} className={`scroll-mt-24 border-t border-borde-suave transition-colors duration-700 ${resaltado === e.id ? 'bg-marino-tinte' : 'hover:bg-superficie/50'}`}>
                         <td className="px-5 py-2">
                           <Globo texto={`${e.nombre} · Clic para ver el detalle`} className="block">
                             <button type="button" onClick={() => setDetalle(e)} aria-label={`Ver el detalle de ${e.nombre}`} className="group flex w-full min-w-0 items-center gap-3 text-left">

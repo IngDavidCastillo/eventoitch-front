@@ -43,12 +43,12 @@ function MenuLateral({ onNueva, cerrado }) {
   const navigate = useNavigate();
   const reserva = ROLES_QUE_RESERVAN.includes(sesion.rol);
   const item = ({ isActive }) =>
-    `relative flex items-center gap-3 h-10 px-3 rounded-lg text-sm transition-colors ${cerrado ? 'justify-center' : ''} ${isActive ? 'bg-white/[0.12] text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/[0.06]'}`;
+    `relative flex items-center gap-3 h-10 px-3 rounded-lg text-sm transition-colors ${cerrado ? 'justify-center' : ''} ${isActive ? 'bg-[var(--menu-activo-bg)] text-[var(--menu-activo-texto)] font-semibold' : 'text-[var(--menu-texto-2)] hover:text-[var(--menu-texto)] hover:bg-[var(--menu-hover-bg)]'}`;
 
   return (
-    <aside className={`hidden lg:flex fixed inset-y-0 left-0 flex-col bg-marca text-white z-30 transition-[width] duration-200 ${cerrado ? 'w-[76px]' : 'w-[260px]'}`}>
-      <div className={`h-16 flex items-center border-b border-white/10 ${cerrado ? 'justify-center' : 'px-5'}`}>
-        <Marca claro compacto={cerrado} />
+    <aside className={`hidden lg:flex fixed inset-y-0 left-0 flex-col menu-lateral text-[var(--menu-texto)] z-30 border-r border-[var(--menu-borde)] transition-[width] duration-200 ${cerrado ? 'w-[76px]' : 'w-[260px]'}`}>
+      <div className={`h-16 flex items-center border-b border-[var(--menu-borde)] ${cerrado ? 'justify-center' : 'px-5'}`}>
+        <Marca menu compacto={cerrado} />
       </div>
       <div className={`flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-6 ${cerrado ? 'p-3' : 'p-4'}`}>
         {reserva &&
@@ -81,7 +81,7 @@ function MenuLateral({ onNueva, cerrado }) {
           ))}
         </nav>
         <div>
-          {!cerrado && <p className="etiqueta text-white/45 px-3 mb-2">Mi cuenta</p>}
+          {!cerrado && <p className="etiqueta text-[var(--menu-label)] px-3 mb-2">Mi cuenta</p>}
           <nav className="flex flex-col gap-1">
             <NavLink to="/perfil" className={item} title={cerrado ? 'Mi perfil' : undefined} aria-label={cerrado ? 'Mi perfil' : undefined}>
               <Icono nombre="person" className="text-[20px]" />
@@ -94,7 +94,7 @@ function MenuLateral({ onNueva, cerrado }) {
               }}
               title={cerrado ? 'Cerrar sesión' : undefined}
               aria-label={cerrado ? 'Cerrar sesión' : undefined}
-              className={`flex items-center gap-3 h-10 px-3 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/[0.06] ${cerrado ? 'justify-center' : ''}`}
+              className={`flex items-center gap-3 h-10 px-3 rounded-lg text-sm text-[var(--menu-texto-2)] hover:text-[var(--menu-texto)] hover:bg-[var(--menu-hover-bg)] ${cerrado ? 'justify-center' : ''}`}
             >
               <Icono nombre="logout" className="text-[20px]" />
               {!cerrado && 'Cerrar sesión'}
@@ -106,24 +106,17 @@ function MenuLateral({ onNueva, cerrado }) {
   );
 }
 
-function BarraSuperior({ menuCerrado, onAlternarMenu }) {
+function BarraSuperior() {
   const { sesion, perfil } = useAuth();
   const { pathname } = useLocation();
   return (
-    <header className="sticky top-0 z-20 h-16 bg-superficie/95 backdrop-blur border-b border-borde flex items-center gap-4 px-4 md:px-8">
-      <div className="lg:hidden">
+    <header className="sticky top-0 z-20 h-16 bg-superficie/55 backdrop-blur-2xl backdrop-saturate-150 border-b border-borde flex items-center gap-4 px-4 md:px-8">
+      <div className="hidden md:block">
+        <Marca />
+      </div>
+      <div className="md:hidden">
         <Marca compacto />
       </div>
-      <button
-        type="button"
-        onClick={onAlternarMenu}
-        title={menuCerrado ? 'Abrir menú' : 'Cerrar menú'}
-        aria-label={menuCerrado ? 'Abrir menú' : 'Cerrar menú'}
-        aria-expanded={!menuCerrado}
-        className="hidden lg:grid size-9 -ml-2 place-items-center rounded-lg text-texto-2 hover:text-texto hover:bg-borde-suave"
-      >
-        <Icono nombre={menuCerrado ? 'menu' : 'menu_open'} className="text-[22px]" />
-      </button>
       <nav aria-label="Ruta" className="hidden md:flex items-center gap-2 text-sm">
         <Link to="/panel" className="text-texto-2 hover:text-texto">
           Inicio
@@ -177,19 +170,70 @@ function BarraCelular({ onNueva }) {
   ];
   const extras = MENU.filter((m) => !TABS_CELULAR.includes(m.a) && (!m.roles || m.roles.includes(sesion.rol)));
   const enExtra = extras.some((m) => pathname.startsWith(m.a));
+  // En escritorio el dock muestra TODAS las opciones del rol (etiquetas cortas para que quepan) + Perfil.
+  const CORTOS = {
+    '/panel': 'Inicio', '/agenda': 'Agenda', '/reservas': 'Reservas', '/eventos': 'Eventos',
+    '/inscripciones': 'Inscrito', '/inscritos': 'Inscritos', '/pase-lista': 'Pase', '/usuarios': 'Usuarios',
+    '/categorias': 'Categorías', '/espacios': 'Espacios', '/constancias': 'Constancia', '/notificaciones': 'Avisos',
+    '/reportes': 'Reportes', '/clima': 'Clima',
+  };
+  const itemsEscritorio = [
+    ...MENU.filter((m) => !m.roles || m.roles.includes(sesion.rol)).map((m) => ({ a: m.a, icono: m.icono, corto: CORTOS[m.a] ?? m.texto })),
+    { a: '/perfil', icono: 'person', corto: 'Perfil' },
+  ];
   return (
     <>
       {reserva && (
         <button
           onClick={onNueva}
           aria-label="Nueva reserva"
-          className="lg:hidden fixed z-30 right-4 bottom-20 h-12 pl-4 pr-5 rounded-full bg-marino text-white shadow-lg flex items-center gap-2 text-sm font-semibold"
+          className="fixed z-30 right-4 bottom-20 lg:bottom-28 h-12 pl-4 pr-5 rounded-full bg-marino text-white shadow-lg flex items-center gap-2 text-sm font-semibold"
         >
           <Icono nombre="add" className="text-[20px]" />
           Nueva reserva
         </button>
       )}
-      <nav className="lg:hidden fixed z-30 bottom-0 inset-x-0 h-16 bg-superficie border-t border-borde grid grid-cols-5">
+
+      {/* Escritorio: dock de vidrio flotante con TODAS las opciones del rol */}
+      <nav
+        aria-label="Navegación"
+        className="hidden lg:flex fixed z-30 bottom-5 left-1/2 -translate-x-1/2 max-w-[94vw] items-center gap-1 px-2 h-[72px] rounded-2xl vidrio overflow-x-auto scroll-fino"
+      >
+        {itemsEscritorio.map((t) => (
+          <NavLink
+            key={t.a}
+            to={t.a}
+            title={t.corto}
+            className={({ isActive }) =>
+              `shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[64px] px-2 h-14 rounded-xl text-[11px] font-medium whitespace-nowrap transition-colors ${
+                isActive ? 'bg-marino/12 text-marino' : 'text-texto-2 hover:text-texto hover:bg-black/5'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icono nombre={t.icono} className="text-[22px]" relleno={isActive} />
+                {t.corto}
+              </>
+            )}
+          </NavLink>
+        ))}
+        <button
+          type="button"
+          onClick={async () => {
+            await cerrarSesion();
+            navigate('/login');
+          }}
+          title="Cerrar sesión"
+          className="shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[64px] px-2 h-14 rounded-xl text-[11px] font-medium whitespace-nowrap text-texto-2 hover:text-peligro-texto hover:bg-peligro-tinte/60 transition-colors"
+        >
+          <Icono nombre="logout" className="text-[22px]" />
+          Salir
+        </button>
+      </nav>
+
+      {/* Celular: 4 pestañas fijas + Más */}
+      <nav className="lg:hidden fixed z-30 bottom-0 inset-x-0 h-16 bg-superficie/70 backdrop-blur-2xl backdrop-saturate-200 border-t border-white/50 grid grid-cols-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
         {tabs.map((t) => (
           <NavLink key={t.a} to={t.a} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${isActive ? 'text-marino' : 'text-texto-2'}`}>
             {({ isActive }) => (
@@ -323,8 +367,10 @@ function AvisoDosPasos() {
 
 // Mientras se descarga el codigo de la pantalla (App.jsx la carga con React.lazy)
 export function CargandoPagina() {
+  // Arriba (no centrado) y con una altura minima, para que al cargar la pantalla el contenido no
+  // "brinque" desde el centro hacia arriba.
   return (
-    <div className="grid place-items-center py-24 text-texto-2" role="status">
+    <div className="flex justify-center pt-16 min-h-[60vh] text-texto-2" role="status">
       <Icono nombre="progress_activity" className="text-[32px] animate-spin" />
       <span className="sr-only">Cargando...</span>
     </div>
@@ -334,40 +380,59 @@ export function CargandoPagina() {
 export default function Shell({ children }) {
   // Al cambiar de pantalla, el contenido entra con una animacion suave (key en <main>)
   const { pathname } = useLocation();
+  // Al cambiar de seccion, volver arriba al instante. Sin esto, si venias con scroll abajo la pagina
+  // conservaba la posicion y se veia un "brinco" al entrar la nueva pantalla.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  // Precargar en segundo plano el codigo (chunks lazy) de las demas pantallas del menu, un momento
+  // despues de entrar. Asi al navegar no sale el spinner de Suspense y la animacion de deslizar cae
+  // sobre la pantalla ya cargada, sin brinco. Si algo falla al precargar, no pasa nada (se cargara al abrirla).
+  useEffect(() => {
+    const id = setTimeout(() => {
+      [
+        () => import('../../pages/Panel'),
+        () => import('../../pages/Agenda'),
+        () => import('../../pages/Reservas'),
+        () => import('../../pages/Eventos'),
+        () => import('../../pages/MisInscripciones'),
+        () => import('../../pages/Inscritos'),
+        () => import('../../pages/PaseLista'),
+        () => import('../../pages/Usuarios'),
+        () => import('../../pages/Categorias'),
+        () => import('../../pages/Espacios'),
+        () => import('../../pages/Constancias'),
+        () => import('../../pages/Notificaciones'),
+        () => import('../../pages/Reportes'),
+        () => import('../../pages/Clima'),
+        () => import('../../pages/Perfil'),
+      ].forEach((cargar) => cargar().catch(() => {}));
+    }, 700);
+    return () => clearTimeout(id);
+  }, []);
   // version sube cada vez que se crea una reserva, para que las pantallas recarguen
   const [nueva, setNueva] = useState({ abierta: false, inicial: null, version: 0 });
   const abrir = useCallback((inicial = null) => setNueva((n) => ({ ...n, abierta: true, inicial })), []);
   const valor = { abrir, version: nueva.version };
   const [ayuda, setAyuda] = useState(false);
   useAtajos(abrir, setAyuda);
-  // Menu lateral plegable en escritorio (queda solo con iconos). Se recuerda en este navegador.
-  const [menuCerrado, setMenuCerrado] = useState(() => {
-    try {
-      return localStorage.getItem(CLAVE_MENU) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const alternarMenu = () =>
-    setMenuCerrado((c) => {
-      try {
-        localStorage.setItem(CLAVE_MENU, c ? '0' : '1');
-      } catch {
-        // sin almacenamiento: solo dura esta visita
-      }
-      return !c;
-    });
 
   return (
     <ReservaContext.Provider value={valor}>
-      <div className="min-h-screen bg-lienzo">
+      <div className="min-h-screen">
         <BarraCarga />
-        <MenuLateral onNueva={() => abrir()} cerrado={menuCerrado} />
-        <div className={`flex flex-col min-h-screen pb-16 lg:pb-0 transition-[padding] duration-200 ${menuCerrado ? 'lg:pl-[76px]' : 'lg:pl-[260px]'}`}>
-          <BarraSuperior menuCerrado={menuCerrado} onAlternarMenu={alternarMenu} />
-          <main key={pathname} className="aparecer flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 md:py-8">
+        <div className="flex flex-col min-h-screen pb-20 lg:pb-24 overflow-x-clip">
+          <BarraSuperior />
+          <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 md:py-8">
             <AvisoDosPasos />
-            <Suspense fallback={<CargandoPagina />}>{children}</Suspense>
+            {/* La animacion de deslizar va en este contenedor interno (no en <main>), con key por ruta:
+                asi arranca cuando la pantalla nueva YA cargo, no sobre el spinner de Suspense. */}
+            <Suspense fallback={<CargandoPagina />}>
+              <div key={pathname} className="deslizar">
+                {children}
+              </div>
+            </Suspense>
           </main>
           <PieInstitucional />
         </div>

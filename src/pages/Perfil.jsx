@@ -2,7 +2,7 @@
 // pestanas "Mi informacion" (PUT /usuarios/{id} con el perfil completo + lo que puede hacer su rol),
 // "Preferencias" (lectura, atajos, agenda y reservas; solo en este navegador, ver utils/preferencias.js) y "Seguridad"
 // (PUT /auth/password, verificacion en dos pasos y actividad reciente), y "Mis reservas" (GET /reservas/mias) con resumen y descarga al calendario.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { actualizarUsuario, quitarFoto, subirFoto } from '../api/usuarios';
@@ -15,6 +15,7 @@ import { ATAJOS, useNuevaReserva } from '../components/layout/Shell';
 import Icono from '../components/Icono';
 import { Aviso, Avatar, Boton, Campo, Entrada, Esqueleto, Estado, Insignia, Interruptor, Modal, Pestanas, Segmentado, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 import Contador from '../components/Contador';
+import { Anillo, GraficaArea } from '../components/Graficas';
 import DosPasos from '../components/DosPasos';
 import LlavesAcceso from '../components/LlavesAcceso';
 import { hayCambios, restablecerPreferencias, usePreferencias } from '../utils/preferencias';
@@ -87,7 +88,7 @@ function Presentacion({ onMensaje }) {
     <Tarjeta className="p-6 mb-6 aparecer">
       <div className="flex flex-col sm:flex-row sm:items-center gap-5">
         <div className="relative self-center sm:self-auto shrink-0">
-          <Avatar perfil={perfil} tamano="size-24" className="text-2xl! ring-4 ring-borde-suave" />
+          <Avatar perfil={perfil} tamano="size-24" className="text-2xl! ring-4 ring-white/70 shadow-lg" />
           {subiendo && (
             <span className="absolute inset-0 rounded-full bg-black/45 grid place-items-center">
               <span className="size-7 rounded-full border-2 border-white/40 border-t-white animate-spin" />
@@ -133,15 +134,12 @@ function Presentacion({ onMensaje }) {
           )}
         </div>
 
-        <div className="sm:w-56 shrink-0 sm:border-l sm:border-borde sm:pl-5">
-          <div className="flex items-baseline justify-between">
-            <p className="text-sm font-medium text-texto">Tu perfil está al</p>
-            <p className={`font-titulo text-lg font-semibold tabular ${porcentaje === 100 ? 'text-exito-texto' : 'text-oro-texto'}`}>{porcentaje}%</p>
+        <div className="sm:w-60 shrink-0 sm:border-l sm:border-borde/70 sm:pl-5 flex items-center gap-4">
+          <Anillo valor={porcentaje} tamano={76} color={porcentaje === 100 ? 'var(--color-exito)' : 'var(--color-oro)'} />
+          <div>
+            <p className="text-sm font-semibold text-texto">Perfil completo</p>
+            <p className="mt-0.5 text-xs text-texto-2">{falta.length ? `Te falta ${falta.join(' y ')}.` : '¡No te falta nada!'}</p>
           </div>
-          <div className="mt-2 h-2 rounded-full bg-borde-suave overflow-hidden">
-            <div className={`h-full rounded-full transition-all duration-700 ${porcentaje === 100 ? 'bg-exito' : 'bg-oro'}`} style={{ width: `${porcentaje}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-texto-2">{falta.length ? `Te falta ${falta.join(' y ')}.` : '¡Completo! No te falta nada.'}</p>
         </div>
       </div>
     </Tarjeta>
@@ -520,7 +518,7 @@ function Seguridad() {
   );
 
   return (
-    <div className="max-w-2xl">
+    <div className="grid xl:grid-cols-2 gap-6 items-start">
       <form onSubmit={guardar}>
         <Tarjeta className="p-6">
           <h2 className="font-titulo text-lg font-semibold text-texto">Cambiar contraseña</h2>
@@ -550,9 +548,10 @@ function Seguridad() {
         </Tarjeta>
       </form>
 
-      <DosPasos />
-      <LlavesAcceso />
-      <ActividadReciente />
+      <div className="[&>*:first-child]:mt-0">
+        <DosPasos />
+        <LlavesAcceso />
+      </div>
     </div>
   );
 }
@@ -569,16 +568,46 @@ const RESULTADOS = {
   DOS_PASOS_RESPALDO: { texto: 'Entró con código de respaldo', tono: 'info', icono: 'password' },
 };
 
+// Resultados que si abrieron sesion
+const ENTRADAS_BUENAS = ['EXITOSO', 'LLAVE_ACCESO', 'DOS_PASOS_RESPALDO'];
+
 const fechaHora = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
 
 function ActividadReciente() {
   const { sesion } = useAuth();
-  const datos = useDatos(() => misAccesos(sesion.token, 15), [sesion.token], `accesos|${sesion.usuarioId}`);
+  const datos = useDatos(() => misAccesos(sesion.token, 50), [sesion.token], `accesos50|${sesion.usuarioId}`);
   const accesos = datos.datos;
+  // Inicios de sesion buenos de los ultimos 14 dias (con los 50 accesos mas recientes que da ms-autenticacion)
+  const dias = useMemo(() => {
+    const hoy = new Date();
+    return Array.from({ length: 14 }, (_, i) => {
+      const f = new Date(hoy);
+      f.setDate(hoy.getDate() - (13 - i));
+      const clave = f.toDateString();
+      return {
+        etiqueta: f.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }).replace('.', ''),
+        valor: (accesos ?? []).filter((a) => ENTRADAS_BUENAS.includes(a.resultado) && new Date(a.fecha).toDateString() === clave).length,
+      };
+    });
+  }, [accesos]);
+  const total14 = dias.reduce((s, d) => s + d.valor, 0);
   const fallidos = accesos?.filter((a) => a.resultado !== 'EXITOSO').length ?? 0;
 
   return (
-    <Tarjeta className="p-6 mt-6">
+    <div className="grid xl:grid-cols-[1fr_1.1fr] gap-6 items-start">
+    <Tarjeta className="p-6 xl:order-2">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-titulo text-lg font-semibold text-texto">Inicios de sesión últimos 14 días</h2>
+          <p className="text-sm text-texto-2 mt-0.5">Entradas correctas a tu cuenta, día por día.</p>
+        </div>
+        <span className="rounded-full bg-marino-tinte text-marino px-3 py-1 text-xs font-semibold tabular whitespace-nowrap">
+          <Contador valor={total14} /> {total14 === 1 ? 'acceso' : 'accesos'}
+        </span>
+      </div>
+      {accesos ? <GraficaArea datos={dias} className="mt-6" /> : <Esqueleto className="h-44 w-full mt-6 rounded-2xl" />}
+    </Tarjeta>
+    <Tarjeta className="p-6 xl:order-1">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h2 className="font-titulo text-lg font-semibold text-texto">Actividad reciente</h2>
@@ -612,7 +641,7 @@ function ActividadReciente() {
       )}
       {accesos?.length > 0 && (
         <ul className="divide-y divide-borde-suave -mx-2">
-          {accesos.map((a, i) => {
+          {accesos.slice(0, 15).map((a, i) => {
             const r = RESULTADOS[a.resultado] ?? { texto: a.resultado, tono: 'neutro', icono: 'help' };
             return (
               <li key={`${a.fecha}-${i}`} className="flex items-center gap-3 px-2 py-3">
@@ -633,6 +662,7 @@ function ActividadReciente() {
         </ul>
       )}
     </Tarjeta>
+    </div>
   );
 }
 
@@ -869,6 +899,7 @@ export default function Perfil() {
             { valor: 'info', texto: 'Mi información' },
             { valor: 'preferencias', texto: 'Preferencias' },
             { valor: 'seguridad', texto: 'Seguridad' },
+            { valor: 'actividad', texto: 'Actividad' },
           ]}
         />
       </div>
@@ -876,6 +907,7 @@ export default function Perfil() {
         {pestana === 'info' && <MiInformacion mensaje={mensaje} onMensaje={setMensaje} />}
         {pestana === 'preferencias' && <Preferencias />}
         {pestana === 'seguridad' && <Seguridad />}
+        {pestana === 'actividad' && <ActividadReciente />}
       </div>
       {reserva && <MisReservas />}
     </>

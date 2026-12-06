@@ -4,10 +4,11 @@ import QrCredencial from '../components/QrCredencial';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
+import { COLORES, GraficaBarras, GraficaDona } from '../components/Graficas';
 import { actualizarUsuario, cambiarEstado, listarUsuarios, marcarCorreoVerificado, reenviarCodigoDe, subirFoto } from '../api/usuarios';
 import { correoNoEnviado, credencialQrDe, enviarEnlaceRestablecer, quitarDosPasos, registroAdmin, restablecerPassword } from '../api/auth';
 import Icono from '../components/Icono';
-import { Aviso, Avatar, Boton, Confirmar, Insignia, SelectorFoto, Campo, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Panel, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
+import { Aviso, Avatar, Indicador, Boton, Confirmar, Insignia, SelectorFoto, Campo, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Panel, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 import { TIPOS, documento, nombreCompleto, nombreTipo, telefono } from '../utils/formato';
 
 const CON_RFC = ['DOCENTE', 'ADMINISTRADOR', 'ORGANIZADOR'];
@@ -518,6 +519,7 @@ function EditarUsuario({ usuario, onCerrar, onListo }) {
   );
 }
 
+
 export default function Usuarios() {
   const { sesion } = useAuth();
   const datos = useDatos(() => listarUsuarios({}, sesion.token), [sesion.token]);
@@ -619,6 +621,51 @@ export default function Usuarios() {
         </Aviso>
       )}
 
+      {datos.datos && (
+        <>
+          <div className="escalonado grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+            <Indicador icono="group" titulo="Usuarios activos" valor={activos} detalle={`de ${todos.length} registrados`} />
+            <Indicador icono="person_off" titulo="Inactivos" valor={todos.length - activos} detalle="Desactivados, sin borrar" tono="oro" />
+            <Indicador
+              icono="mark_email_unread"
+              titulo="Correos sin verificar"
+              valor={todos.filter((u) => u.emailVerificado === false).length}
+              detalle="No pueden entrar hasta confirmarlo"
+              tono="aviso"
+            />
+            <Indicador
+              icono="shield_person"
+              titulo="Administradores"
+              valor={todos.filter((u) => u.tipoUsuario === 'ADMINISTRADOR' && u.estado === 'ACTIVO').length}
+              detalle="Activos, con el súper admin"
+              tono="exito"
+            />
+          </div>
+          <div className="grid lg:grid-cols-2 gap-6 mb-6">
+            <Tarjeta className="p-6">
+              <h2 className="font-titulo text-lg font-semibold text-texto">Usuarios por rol</h2>
+              <p className="text-sm text-texto-2 mt-0.5 mb-5">Todas las cuentas, activas e inactivas.</p>
+              <GraficaDona
+                titulo="Usuarios"
+                datos={Object.entries(TIPOS).map(([v, t], i) => ({ etiqueta: t, valor: cuentas[v] ?? 0, color: COLORES[i % COLORES.length] }))}
+              />
+            </Tarjeta>
+            <Tarjeta className="p-6">
+              <h2 className="font-titulo text-lg font-semibold text-texto">Activos por rol</h2>
+              <p className="text-sm text-texto-2 mt-0.5 mb-5">Cuántas cuentas de cada tipo pueden entrar hoy.</p>
+              <GraficaBarras
+                alto={180}
+                datos={Object.entries(TIPOS).map(([v, t], i) => ({
+                  etiqueta: t,
+                  valor: todos.filter((u) => u.tipoUsuario === v && u.estado === 'ACTIVO').length,
+                  color: COLORES[i % COLORES.length],
+                }))}
+              />
+            </Tarjeta>
+          </div>
+        </>
+      )}
+
       <div className="mb-4">
         <Pestanas
           valor={tipo}
@@ -628,7 +675,7 @@ export default function Usuarios() {
       </div>
 
       <Tarjeta className="overflow-hidden">
-        <div className="flex flex-wrap gap-3 p-4 border-b border-borde">
+        <div className="flex flex-wrap gap-3 p-4 border-b border-borde/70">
           <Entrada icono="search" placeholder="Buscar por nombre, correo, número de control o RFC" value={texto} onChange={(e) => setTexto(e.target.value)} className="h-10 flex-1 min-w-[220px]" />
           <Selector value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Estado" className="w-44">
             <option value="">Todos los estados</option>
@@ -647,7 +694,7 @@ export default function Usuarios() {
           <div className="overflow-x-auto scroll-fino">
             <table className="w-full min-w-[820px] text-left">
               <thead>
-                <tr className="etiqueta text-texto-2 bg-lienzo">
+                <tr className="etiqueta text-texto-2 bg-borde-suave/40">
                   <th className="px-5 py-2.5 font-semibold">Usuario</th>
                   <th className="px-3 py-2.5 font-semibold">Tipo</th>
                   <th className="px-3 py-2.5 font-semibold">Identificación</th>
@@ -661,7 +708,7 @@ export default function Usuarios() {
                   const doc = documento(u);
                   const yo = u.id === sesion.usuarioId;
                   return (
-                    <tr key={u.id} className="border-t border-borde-suave hover:bg-lienzo">
+                    <tr key={u.id} className="border-t border-borde-suave transition-colors hover:bg-superficie/50">
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar perfil={u} />

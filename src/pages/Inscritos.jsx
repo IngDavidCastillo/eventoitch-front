@@ -71,8 +71,8 @@ function Persona({ usuario, id }) {
 function Indicador({ icono, titulo, valor, tono = 'marino' }) {
   const tonos = { marino: 'bg-marino-tinte text-marino', exito: 'bg-exito-tinte text-exito-texto', aviso: 'bg-aviso-tinte text-aviso-texto', oro: 'bg-oro-tinte text-oro-texto' };
   return (
-    <Tarjeta className="p-4 flex items-center gap-3">
-      <span className={`size-10 rounded-lg grid place-items-center ${tonos[tono]}`}>
+    <Tarjeta className="elevar p-4 flex items-center gap-3">
+      <span className={`size-11 rounded-xl grid place-items-center ${tonos[tono]}`}>
         <Icono nombre={icono} className="text-[20px]" />
       </span>
       <div>
@@ -239,7 +239,7 @@ function PorEvento({ eventos, avisar }) {
               <div className="overflow-x-auto scroll-fino">
                 <table className="w-full min-w-[760px] text-left">
                   <thead>
-                    <tr className="etiqueta text-texto-2 bg-lienzo">
+                    <tr className="etiqueta text-texto-2 bg-borde-suave/40">
                       <th className="px-5 py-2.5 font-semibold">Folio</th>
                       <th className="px-3 py-2.5 font-semibold">Persona</th>
                       <th className="px-3 py-2.5 font-semibold">Inscripción</th>
@@ -250,7 +250,7 @@ function PorEvento({ eventos, avisar }) {
                   </thead>
                   <tbody className="escalonado">
                     {filas.map(({ i, u, a }) => (
-                      <tr key={i.id} className="border-t border-borde-suave hover:bg-lienzo">
+                      <tr key={i.id} className="border-t border-borde-suave hover:bg-superficie/50">
                         <td className="px-5 py-3 font-mono text-xs text-texto-2 whitespace-nowrap">{folioInscripcion(i.id)}</td>
                         <td className="px-3 py-3 max-w-[280px]">
                           <Persona usuario={u} id={i.estudianteId} />

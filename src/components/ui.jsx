@@ -4,13 +4,14 @@ import { createPortal } from 'react-dom';
 import { urlFoto } from '../api/cliente';
 import { TIPOS_FOTO, prepararFoto } from '../utils/imagen';
 import Icono from './Icono';
+import Contador from './Contador';
 
 // ---------- Botones ----------
 const VARIANTES = {
-  primario: 'bg-marino text-white hover:bg-marino-osc disabled:bg-tenue',
-  secundario: 'bg-superficie text-texto border border-borde hover:bg-borde-suave disabled:text-tenue',
-  oro: 'bg-oro-tinte text-marino border border-oro-borde hover:bg-oro-hover',
-  peligro: 'bg-superficie text-peligro-texto border border-peligro-borde hover:bg-peligro-tinte',
+  primario: 'boton-vidrio boton-vidrio-oscuro bg-marino/90 text-white hover:bg-marino disabled:bg-tenue disabled:shadow-none',
+  secundario: 'boton-vidrio bg-superficie/55 text-texto border border-borde hover:bg-superficie/80 disabled:text-tenue',
+  oro: 'boton-vidrio bg-oro-tinte/70 text-marino border border-oro-borde hover:bg-oro-hover',
+  peligro: 'boton-vidrio bg-superficie/55 text-peligro-texto border border-peligro-borde hover:bg-peligro-tinte/70',
   fantasma: 'text-marino hover:bg-marino-tinte',
 };
 
@@ -21,7 +22,7 @@ export function Boton({ variante = 'primario', icono, cargando, children, classN
       type="button"
       {...props}
       disabled={props.disabled || cargando}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed ${alto} ${VARIANTES[variante]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:cursor-not-allowed ${alto} ${VARIANTES[variante]} ${className}`}
     >
       {cargando ? <Icono nombre="progress_activity" className="text-[18px] animate-spin" /> : icono && <Icono nombre={icono} className="text-[18px]" />}
       {children}
@@ -69,7 +70,7 @@ const ESTADOS = {
 
 export function Insignia({ tono = 'neutro', punto = false, children, className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap ${TONOS[tono]} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap ${TONOS[tono]} ${className}`}>
       {punto && <span className="size-1.5 rounded-full bg-current" />}
       {children}
     </span>
@@ -88,7 +89,7 @@ export function Estado({ valor, punto = true }) {
 // ---------- Tarjetas y titulos ----------
 export function Tarjeta({ children, className = '', ...props }) {
   return (
-    <section {...props} className={`bg-superficie border border-borde rounded-xl ${className}`}>
+    <section {...props} className={`vidrio rounded-3xl ${className}`}>
       {children}
     </section>
   );
@@ -148,7 +149,7 @@ export function Campo({ etiqueta, ayuda, error, obligatorio, extra, children, cl
 export function Entrada({ icono, error, derecha, className = '', ...props }) {
   return (
     <span
-      className={`campo-entrada flex items-center gap-2 h-11 rounded-lg border bg-superficie px-3 transition-colors focus-within:border-marino focus-within:ring-2 focus-within:ring-marino-tinte ${error ? 'border-peligro bg-peligro-tinte/40' : 'border-borde'} ${className}`}
+      className={`campo-entrada flex items-center gap-2 h-11 rounded-[14px] border vidrio-sutil px-3 transition-colors focus-within:border-marino focus-within:ring-2 focus-within:ring-marino-tinte ${error ? 'border-peligro bg-peligro-tinte/40' : 'border-borde'} ${className}`}
     >
       {icono && <Icono nombre={icono} className="text-[18px] text-tenue" />}
       <input {...props} className="flex-1 min-w-0 bg-transparent text-sm text-texto placeholder:text-tenue outline-none tabular" />
@@ -159,7 +160,7 @@ export function Entrada({ icono, error, derecha, className = '', ...props }) {
 
 export function Selector({ children, className = '', ...props }) {
   return (
-    <span className={`relative flex items-center h-10 rounded-lg border border-borde bg-superficie ${className}`}>
+    <span className={`relative flex items-center h-10 rounded-[14px] border border-borde vidrio-sutil ${className}`}>
       <select {...props} className="appearance-none w-full h-full bg-transparent pl-3 pr-8 text-sm text-texto outline-none">
         {children}
       </select>
@@ -194,7 +195,7 @@ const AVISOS = {
 export function Aviso({ tipo = 'info', titulo, children, onCerrar, className = '' }) {
   const [icono, color] = AVISOS[tipo];
   return (
-    <div role={tipo === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-lg border px-4 py-3 text-sm ${color} ${className}`}>
+    <div role={tipo === 'error' ? 'alert' : 'status'} className={`flex gap-3 rounded-2xl border px-4 py-3 text-sm ${color} ${className}`}>
       <Icono nombre={icono} className="text-[20px] mt-px" />
       <div className="flex-1 min-w-0">
         {titulo && <p className="font-semibold">{titulo}</p>}
@@ -280,7 +281,7 @@ export function Modal({ abierto, onCerrar, children, ancho = 'max-w-md' }) {
   if (!abierto) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar?.()}>
-      <div role="dialog" aria-modal="true" className={`w-full ${ancho} bg-superficie rounded-2xl border border-borde shadow-xl`}>
+      <div role="dialog" aria-modal="true" className={`w-full ${ancho} vidrio-fuerte rounded-3xl`}>
         {children}
       </div>
     </div>,
@@ -294,7 +295,7 @@ export function Panel({ abierto, onCerrar, titulo, subtitulo, pie, children }) {
   if (!abierto) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-      <aside role="dialog" aria-modal="true" className="w-full sm:max-w-[600px] h-full bg-superficie flex flex-col shadow-2xl">
+      <aside role="dialog" aria-modal="true" className="w-full sm:max-w-[600px] h-full vidrio-fuerte flex flex-col shadow-2xl">
         <header className="flex items-start justify-between gap-4 px-6 py-5 border-b border-borde">
           <div>
             <h2 className="font-titulo text-xl font-semibold text-texto flex items-center gap-2">
@@ -308,7 +309,7 @@ export function Panel({ abierto, onCerrar, titulo, subtitulo, pie, children }) {
           </button>
         </header>
         <div className="flex-1 overflow-y-auto scroll-fino px-6 py-5">{children}</div>
-        {pie && <footer className="border-t border-borde px-6 py-4 bg-superficie">{pie}</footer>}
+        {pie && <footer className="border-t border-borde px-6 py-4">{pie}</footer>}
       </aside>
     </div>,
     document.body,
@@ -317,18 +318,17 @@ export function Panel({ abierto, onCerrar, titulo, subtitulo, pie, children }) {
 
 export function Pestanas({ opciones, valor, onChange }) {
   return (
-    <div className="flex gap-6 border-b border-borde overflow-x-auto scroll-fino">
+    <div className="vidrio-sutil inline-flex max-w-full gap-1 rounded-full p-1 overflow-x-auto scroll-fino">
       {opciones.map((o) => (
         <button
           key={o.valor}
           onClick={() => onChange(o.valor)}
-          className={`relative pb-3 text-sm font-medium whitespace-nowrap flex items-center gap-2 ${valor === o.valor ? 'text-texto' : 'text-texto-2 hover:text-texto'}`}
+          className={`relative h-9 px-4 rounded-full text-sm font-medium whitespace-nowrap flex items-center gap-2 transition-all ${valor === o.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-2 hover:text-texto hover:bg-superficie/40'}`}
         >
           {o.texto}
           {o.cuenta != null && (
             <span className={`rounded-full px-2 py-px text-[11px] font-semibold tabular ${valor === o.valor ? 'bg-marino text-white' : 'bg-borde-suave text-texto-2'}`}>{o.cuenta}</span>
           )}
-          {valor === o.valor && <span className="absolute left-0 right-0 -bottom-px h-0.5 bg-marino rounded-full" />}
         </button>
       ))}
     </div>
@@ -337,12 +337,12 @@ export function Pestanas({ opciones, valor, onChange }) {
 
 export function Segmentado({ opciones, valor, onChange }) {
   return (
-    <div className="inline-flex rounded-lg border border-borde bg-borde-suave p-0.5">
+    <div className="vidrio-sutil inline-flex rounded-full p-1">
       {opciones.map((o) => (
         <button
           key={o.valor}
           onClick={() => onChange(o.valor)}
-          className={`h-8 px-3 rounded-md text-sm font-medium ${valor === o.valor ? 'bg-superficie text-texto shadow-sm border border-borde' : 'text-texto-2 hover:text-texto'}`}
+          className={`h-8 px-3.5 rounded-full text-sm font-medium transition-all ${valor === o.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`}
         >
           {o.texto}
         </button>
@@ -458,7 +458,7 @@ export function Globo({ texto, children, className = '', lado = 'arriba' }) {
           <span
             ref={globo}
             role="tooltip"
-            className={`aparecer pointer-events-none fixed z-[60] w-max max-w-sm rounded-lg border border-borde bg-superficie px-3 py-2 text-xs leading-relaxed text-texto shadow-xl break-words ${colocacion}`}
+            className={`aparecer pointer-events-none fixed z-[60] w-max max-w-sm rounded-lg vidrio-fuerte px-3 py-2 text-xs leading-relaxed text-texto break-words ${colocacion}`}
             style={{ left: pos.x, top: pos.y }}
           >
             {texto}
@@ -513,7 +513,7 @@ export function AreaTexto({ error, rows = 4, className = '', ...props }) {
     <textarea
       rows={rows}
       {...props}
-      className={`block w-full resize-none rounded-lg border bg-superficie px-3 py-2.5 text-sm text-texto placeholder:text-tenue outline-none transition-colors focus:border-marino focus:ring-2 focus:ring-marino-tinte ${error ? 'border-peligro' : 'border-borde'} ${className}`}
+      className={`block w-full resize-none rounded-lg border vidrio-sutil px-3 py-2.5 text-sm text-texto placeholder:text-tenue outline-none transition-colors focus:border-marino focus:ring-2 focus:ring-marino-tinte ${error ? 'border-peligro' : 'border-borde'} ${className}`}
     />
   );
 }
@@ -573,7 +573,7 @@ export function MenuDesplegable({ valor, onChange, opciones, etiqueta, icono = '
         onClick={() => setAbierto((a) => !a)}
         aria-haspopup="listbox"
         aria-expanded={abierto}
-        className="flex h-10 items-center gap-2 rounded-lg border border-borde bg-superficie px-3 text-sm text-texto hover:bg-borde-suave"
+        className="flex h-10 items-center gap-2 rounded-lg border border-borde vidrio-sutil px-3 text-sm text-texto hover:bg-borde-suave"
       >
         {icono && <Icono nombre={icono} className="text-[18px] text-texto-2" />}
         {etiqueta && <span className="text-texto-2 hidden sm:inline">{etiqueta}:</span>}
@@ -581,7 +581,7 @@ export function MenuDesplegable({ valor, onChange, opciones, etiqueta, icono = '
         <Icono nombre="expand_more" className={`text-[18px] text-texto-2 transition-transform ${abierto ? 'rotate-180' : ''}`} />
       </button>
       {abierto && (
-        <ul role="listbox" className={`aparecer absolute right-0 top-12 z-30 ${ancho} rounded-xl border border-borde bg-superficie p-1 shadow-xl`}>
+        <ul role="listbox" className={`aparecer absolute right-0 top-12 z-30 ${ancho} rounded-xl vidrio-fuerte p-1`}>
           {opciones.map((o) => (
             <li key={o.valor}>
               <button
@@ -685,5 +685,42 @@ export function Confirmar({
         </div>
       </div>
     </Modal>
+  );
+}
+
+// Tarjeta de numero (KPI) del rediseno Stitch v2: titulo, icono en un cuadrito de color, numero que sube y detalle.
+// tono = marino, exito, aviso, oro, info o peligro. extra: algo junto al titulo (un chip). children: algo abajo (una minigrafica).
+const TONOS_INDICADOR = {
+  marino: 'bg-marino-tinte text-marino',
+  exito: 'bg-exito-tinte text-exito-texto',
+  aviso: 'bg-aviso-tinte text-aviso-texto',
+  oro: 'bg-oro-tinte text-oro-texto',
+  info: 'bg-info-tinte text-info-texto',
+  peligro: 'bg-peligro-tinte text-peligro-texto',
+};
+export function Indicador({ icono, titulo, valor, detalle, tono = 'marino', cargando = false, extra, children, className = '' }) {
+  return (
+    <Tarjeta className={`elevar p-5 ${className}`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-texto-2">{titulo}</p>
+        <div className="flex items-center gap-2">
+          {extra}
+          {icono && (
+            <span className={`size-9 shrink-0 rounded-xl grid place-items-center ${TONOS_INDICADOR[tono] ?? TONOS_INDICADOR.marino}`}>
+              <Icono nombre={icono} className="text-[20px]" />
+            </span>
+          )}
+        </div>
+      </div>
+      {cargando ? (
+        <Esqueleto className="h-8 w-20 mt-3" />
+      ) : (
+        <p className="aparecer font-titulo text-[32px] leading-none font-semibold text-texto tabular mt-3">
+          <Contador valor={valor} />
+        </p>
+      )}
+      {detalle && <p className="text-xs text-texto-2 mt-2">{detalle}</p>}
+      {children}
+    </Tarjeta>
   );
 }
