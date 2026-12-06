@@ -42,6 +42,15 @@ export function horas(horaInicio, horaFin) {
   return (minutos(horaFin) - minutos(horaInicio)) / 60;
 }
 
+// Horas en texto para leer: 15.2166 -> "15 h 13 min", 2 -> "2 h", 0.5 -> "30 min", 0 -> "0 h".
+export function textoHoras(h) {
+  const total = Math.round((Number(h) || 0) * 60);
+  const hh = Math.floor(total / 60);
+  const mm = total % 60;
+  if (!mm) return `${hh} h`;
+  return hh ? `${hh} h ${mm} min` : `${mm} min`;
+}
+
 const fmt = (op) => new Intl.DateTimeFormat('es-MX', op);
 const corto = fmt({ weekday: 'short', day: 'numeric', month: 'short' });
 const largo = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

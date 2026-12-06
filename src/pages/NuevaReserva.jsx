@@ -6,6 +6,8 @@ import { consultarDisponibilidad, crearReserva, crearVariosDias, moverReserva } 
 import { cargarCatalogos } from '../hooks/useReservas';
 import { useServicios } from '../api/servicios';
 import Icono from '../components/Icono';
+import ImagenEspacio from '../components/ImagenEspacio';
+import { servidorEspacios } from '../api/espacios';
 import { Aviso, Boton, Campo, Entrada, Esqueleto, Estado, Interruptor, Panel, Selector } from '../components/ui';
 import { MARGEN_MINUTOS, folio, iconoEspacio, nombreEspacio, tipoEspacio } from '../utils/formato';
 import { cambiarPreferencia, preferencia } from '../utils/preferencias';
@@ -69,6 +71,11 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
   const moviendo = !!inicial?.id;
   const [form, setForm] = useState(() => vacio(inicial));
   const [cat, setCat] = useState(null);
+  // Direccion de ms-espacios, para pedir la foto de cada espacio
+  const [servidor, setServidor] = useState(null);
+  useEffect(() => {
+    servidorEspacios().then(setServidor).catch(() => setServidor(null));
+  }, []);
   const [revision, setRevision] = useState({ cargando: false, dias: [] });
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
@@ -260,7 +267,7 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
             {!cat ? (
               <div className="grid sm:grid-cols-2 gap-3">
                 {[0, 1, 2, 3].map((i) => (
-                  <Esqueleto key={i} className="h-24" />
+                  <Esqueleto key={i} className="h-44" />
                 ))}
               </div>
             ) : (
@@ -274,23 +281,48 @@ export default function NuevaReserva({ abierta, inicial, onCerrar, onCreada }) {
                       type="button"
                       disabled={mant}
                       onClick={() => cambiar('espacioId', e.id)}
-                      className={`text-left rounded-xl border-2 p-3.5 transition-colors ${
-                        mant ? 'border-dashed border-aviso-borde bg-aviso-tinte/40 cursor-not-allowed' : sel ? 'border-marino bg-marino-tinte/40' : 'border-borde hover:border-tenue'
+                      aria-pressed={sel}
+                      className={`group text-left rounded-xl border-2 overflow-hidden transition-all duration-200 ${
+                        mant
+                          ? 'border-dashed border-aviso-borde bg-aviso-tinte/40 cursor-not-allowed'
+                          : sel
+                            ? 'border-marino bg-marino-tinte/40 shadow-[0_8px_20px_-10px_rgba(27,57,106,0.55)]'
+                            : 'border-borde hover:border-tenue hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-12px_rgba(16,24,40,0.35)]'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <span className={`size-10 rounded-lg grid place-items-center ${mant ? 'bg-aviso-tinte text-aviso-texto' : 'bg-marino-tinte text-marino'}`}>
-                          <Icono nombre={iconoEspacio(e.tipo)} className="text-[20px]" />
+                      {/* Foto del espacio (la que se sube en ms-espacios); sin foto, el icono de su tipo */}
+                      <div className="relative h-28 overflow-hidden bg-gradient-to-br from-marino-tinte to-oro-tinte">
+                        <ImagenEspacio
+                          servidor={servidor}
+                          espacio={e}
+                          icono="text-[36px]"
+                          className={`size-full bg-transparent transition-transform duration-500 group-hover:scale-105 ${mant ? 'grayscale opacity-60' : ''}`}
+                        />
+                        {servidor && e.fotoLugar && (
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
+                        )}
+                        <span className="absolute left-2 top-2">
+                          <Estado valor={e.estado ?? 'DISPONIBLE'} punto={false} />
+                        </span>
+                        {e.capacidad && (
+                          <span className={`absolute left-2.5 bottom-2 flex items-center gap-1 text-[11px] font-medium ${servidor && e.fotoLugar ? 'text-white drop-shadow' : 'text-texto-2'}`}>
+                            <Icono nombre="group" className="text-[15px]" /> {e.capacidad} pers.
+                          </span>
+                        )}
+                        {sel && (
+                          <span className="aparecer absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-superficie shadow">
+                            <Icono nombre="check_circle" relleno className="text-[22px] text-marino" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2.5 p-3">
+                        <span className={`size-8 shrink-0 rounded-lg grid place-items-center ${mant ? 'bg-aviso-tinte text-aviso-texto' : 'bg-marino-tinte text-marino'}`}>
+                          <Icono nombre={iconoEspacio(e.tipo)} className="text-[18px]" />
                         </span>
                         <div className="flex-1 min-w-0">
-                          <p className={`font-semibold text-sm ${mant ? 'line-through text-texto-2' : 'text-texto'}`}>{e.nombre}</p>
-                          <p className="text-xs text-texto-2">{mant ? 'Mantenimiento en curso' : tipoEspacio(e.tipo) || (e.ubicacionFisica ?? '')}</p>
+                          <p className={`font-semibold text-sm truncate ${mant ? 'line-through text-texto-2' : 'text-texto'}`}>{e.nombre}</p>
+                          <p className="text-xs text-texto-2 truncate">{mant ? 'Mantenimiento en curso' : tipoEspacio(e.tipo) || (e.ubicacionFisica ?? '')}</p>
                         </div>
-                        {sel && <Icono nombre="check_circle" relleno className="text-[22px] text-marino" />}
-                      </div>
-                      <div className="flex items-center justify-between mt-3 text-xs text-texto-2">
-                        <span>{e.capacidad ? `Cap. ${e.capacidad} pers.` : ''}</span>
-                        <Estado valor={e.estado ?? 'DISPONIBLE'} punto={false} />
                       </div>
                     </button>
                   );
