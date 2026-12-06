@@ -195,9 +195,25 @@ html.tema-transicion, html.tema-transicion * {
   animation: barra-carga 1.1s ease-in-out infinite;
 }
 
+/* Grafica de ocupacion del panel: las barras crecen desde 0, el anillo se llena y un brillo recorre cada barra */
+.barra-ocupacion {
+  transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--color-info) 55%, transparent);
+}
+:root[data-movimiento="reducido"] .destello-barra { display: none; }
+.anillo-avance { transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
+@keyframes destello { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(320%); } }
+.destello-barra {
+  position: absolute; inset: 0 auto 0 0; width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: destello 3.2s ease-in-out infinite both;
+}
+
 /* Quien pidio menos movimiento en su sistema no ve animaciones */
 @media (prefers-reduced-motion: reduce) {
   .esqueleto, .aparecer, .escalonado > *, .barra-carga > span { animation: none !important; }
+  .destello-barra { display: none; }
+  .barra-ocupacion, .anillo-avance { transition: none !important; }
 }
 
 /* Preferencias de Mi perfil (ver utils/preferencias.js): letra mas grande y sin animaciones.

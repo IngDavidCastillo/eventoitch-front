@@ -16,7 +16,10 @@ import { listarUsuarios } from '../api/usuarios';
 import Icono from '../components/Icono';
 import { Aviso, Boton, Esqueleto, EsqueletoTabla, Estado, ErrorServicio, EncabezadoTarjeta, Tarjeta, Vacio, Avatar } from '../components/ui';
 import { ROLES_QUE_RESERVAN, documento, folio, nombreCompleto, nombreEspacio, nombreEvento, nombreTipo, saludo } from '../utils/formato';
-import { estadoVisible, fechaCorta, fechaLarga, haceCuanto, horas, hoyIso, lunesDe, sumarDias } from '../utils/fechas';
+import { estadoVisible, fechaCorta, fechaLarga, haceCuanto, horas, hoyIso, lunesDe, sumarDias, textoHoras } from '../utils/fechas';
+import { useEffect, useState } from 'react';
+import ImagenEspacio from '../components/ImagenEspacio';
+import { servidorEspacios } from '../api/espacios';
 
 const HORAS_HABILES = 40; // 8 h x 5 dias, como en el diseno
 
@@ -39,37 +42,168 @@ function Kpi({ titulo, valor, detalle, chip, cargando }) {
   );
 }
 
-function Ocupacion({ espacios, reservas }) {
-  const filas = espacios.map((e) => {
-    const hrs = reservas.filter((r) => r.espacioId === e.id && r.estado === 'RESERVADA').reduce((s, r) => s + horas(r.horaInicio, r.horaFin), 0);
-    return { e, hrs, pct: Math.min(100, Math.round((hrs / HORAS_HABILES) * 100)) };
-  });
+// Nivel de cada espacio: decide el color de su barra
+const NIVELES = [
+  { clave: 'alta', min: 70, nombre: 'Alta demanda (70% o más)', degradado: 'linear-gradient(90deg, var(--color-marino) 0%, var(--color-info) 100%)', texto: 'text-marino' },
+  { clave: 'media', min: 35, nombre: 'Demanda media', degradado: 'linear-gradient(90deg, var(--color-info) 0%, #67e3f9 100%)', texto: 'text-info-texto' },
+  { clave: 'baja', min: 0, nombre: 'Poca demanda', degradado: 'linear-gradient(90deg, var(--color-exito) 0%, #a6f4c5 100%)', texto: 'text-exito-texto' },
+];
+const nivelDe = (pct) => NIVELES.find((n) => pct >= n.min);
+
+// Se activa un momento despues de montar, para que las barras y el anillo crezcan desde 0
+// (setTimeout y no requestAnimationFrame: este se pausa si la pestana no se ve y las barras se quedarian en 0)
+function useArranque(dep) {
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    setListo(false);
+    const t = setTimeout(() => setListo(true), 60);
+    return () => clearTimeout(t);
+  }, [dep]);
+  return listo;
+}
+
+// Anillo con el promedio de ocupacion de los espacios disponibles
+function Anillo({ pct, listo }) {
+  const r = 52;
+  const largo = 2 * Math.PI * r;
   return (
-    <div className="px-5 pb-5 space-y-5">
-      {filas.map(({ e, hrs, pct }) => {
-        const mant = e.estado === 'MANTENIMIENTO';
-        return (
-          <div key={e.id}>
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <p className={`font-medium ${mant ? 'text-tenue' : 'text-texto'}`}>
-                {e.nombre}
-                {e.capacidad && <span className="text-xs text-texto-2 font-normal"> · Capacidad {e.capacidad} pers.</span>}
-                {mant && <Estado valor="MANTENIMIENTO" punto={false} />}
-              </p>
-              <p className="text-xs tabular text-texto-2">
-                <b className="text-texto">{hrs} hrs</b> / {HORAS_HABILES} hrs · <b className={pct >= 70 ? 'text-marino' : 'text-info-texto'}>{pct}%</b>
-              </p>
-            </div>
-            <div className={`mt-2 h-2.5 rounded-full ${mant ? 'rayado bg-borde-suave' : 'bg-borde-suave'}`}>
-              {!mant && <div className={`h-full rounded-full ${pct >= 70 ? 'bg-marino' : 'bg-info'}`} style={{ width: `${pct}%` }} />}
-            </div>
+    <div className="relative size-[132px] shrink-0">
+      <svg viewBox="0 0 132 132" className="size-full -rotate-90">
+        <defs>
+          <linearGradient id="anillo-ocupacion" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--color-oro)" />
+            <stop offset="100%" stopColor="var(--color-info)" />
+          </linearGradient>
+        </defs>
+        <circle cx="66" cy="66" r={r} fill="none" stroke="var(--color-borde)" strokeOpacity="0.6" strokeWidth="12" />
+        <circle
+          cx="66"
+          cy="66"
+          r={r}
+          fill="none"
+          stroke="url(#anillo-ocupacion)"
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={largo}
+          strokeDashoffset={listo ? largo * (1 - Math.min(pct, 100) / 100) : largo}
+          className="anillo-avance"
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">
+        <p className="font-titulo text-[28px] font-semibold text-texto tabular leading-none">
+          <Contador valor={`${pct}%`} />
+        </p>
+        <p className="text-[11px] text-texto-2 mt-1">ocupación</p>
+      </div>
+    </div>
+  );
+}
+
+function Ocupacion({ espacios, reservas, servidor }) {
+  const filas = espacios
+    .map((e) => {
+      const hrs = reservas.filter((r) => r.espacioId === e.id && r.estado === 'RESERVADA').reduce((s, r) => s + horas(r.horaInicio, r.horaFin), 0);
+      return { e, hrs, pct: Math.min(100, Math.round((hrs / HORAS_HABILES) * 100)), mant: e.estado === 'MANTENIMIENTO' };
+    })
+    .sort((a, b) => a.mant - b.mant || b.hrs - a.hrs); // los mas pedidos arriba, los de mantenimiento al final
+  const listo = useArranque(filas.map((f) => `${f.e.id}:${f.pct}`).join());
+
+  if (filas.length === 0) {
+    return <Vacio icono="location_city" titulo="Sin espacios">Cuando haya espacios registrados, aquí verás su ocupación.</Vacio>;
+  }
+
+  const activos = filas.filter((f) => !f.mant);
+  const total = activos.reduce((s, f) => s + f.hrs, 0);
+  const promedio = activos.length ? Math.round((total / (activos.length * HORAS_HABILES)) * 100) : 0;
+  const top = activos[0];
+  const altos = activos.filter((f) => f.pct >= 70).length;
+
+  return (
+    <div className="px-5 pb-5">
+      <div className="aparecer relative overflow-hidden flex flex-col sm:flex-row items-center gap-6 rounded-2xl border border-borde bg-gradient-to-br from-marino-tinte via-superficie to-oro-tinte p-5 mb-5">
+        <span className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-info/10 blur-2xl" aria-hidden="true" />
+        <Anillo pct={promedio} listo={listo} />
+        <div className="relative grid grid-cols-2 gap-x-6 gap-y-4 flex-1 w-full">
+          <div>
+            <p className="etiqueta text-texto-2">Horas apartadas</p>
+            <p className="font-titulo text-xl font-semibold text-texto tabular mt-0.5">{textoHoras(total)}</p>
           </div>
-        );
-      })}
-      <div className="pt-4 border-t border-borde flex flex-wrap gap-4 text-xs text-texto-2">
-        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-marino" /> Alta demanda (70% o más)</span>
-        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-info" /> Regular</span>
-        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-borde" /> En mantenimiento</span>
+          <div>
+            <p className="etiqueta text-texto-2">Alta demanda</p>
+            <p className="font-titulo text-xl font-semibold text-texto tabular mt-0.5">
+              <Contador valor={altos} /> <span className="text-sm font-normal text-texto-2">de {activos.length} espacios</span>
+            </p>
+          </div>
+          <div className="col-span-2">
+            <p className="etiqueta text-texto-2">El más solicitado</p>
+            {top && top.hrs > 0 ? (
+              <p className="flex items-center gap-2 mt-1 text-sm font-semibold text-texto min-w-0">
+                <Icono nombre="trending_up" className="text-[18px] text-oro" />
+                <span className="truncate">{top.e.nombre}</span>
+                <span className="text-xs font-normal text-texto-2 shrink-0">· {textoHoras(top.hrs)}</span>
+              </p>
+            ) : (
+              <p className="text-sm text-texto-2 mt-1">Todavía no hay reservas esta semana</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <ul className="escalonado space-y-0.5">
+        {filas.map(({ e, hrs, pct, mant }, i) => {
+          const nivel = nivelDe(pct);
+          const retraso = `${200 + i * 110}ms`;
+          return (
+            <li key={e.id} className="group rounded-xl px-2 py-2.5 -mx-2 transition-colors hover:bg-lienzo">
+              <div className="flex items-center gap-3">
+                <ImagenEspacio
+                  servidor={servidor}
+                  espacio={e}
+                  className={`size-11 rounded-xl ring-1 ring-borde transition-transform duration-300 group-hover:scale-110 ${mant ? 'grayscale opacity-60' : ''}`}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className={`text-sm font-semibold truncate ${mant ? 'text-tenue' : 'text-texto'}`}>
+                      {e.nombre}
+                      {e.capacidad && <span className="text-xs text-texto-2 font-normal"> · {e.capacidad} pers.</span>}
+                    </p>
+                    {mant ? (
+                      <Estado valor="MANTENIMIENTO" punto={false} />
+                    ) : (
+                      <p className="text-xs tabular text-texto-2 shrink-0 whitespace-nowrap">
+                        {textoHoras(hrs)} <span className="text-tenue">de {HORAS_HABILES} h</span>
+                        <b className={`ml-2 text-sm ${nivel.texto}`}>
+                          <Contador valor={`${pct}%`} />
+                        </b>
+                      </p>
+                    )}
+                  </div>
+                  <div className={`relative mt-2 h-2.5 rounded-full overflow-hidden transition-[height] duration-300 group-hover:h-3.5 ${mant ? 'rayado bg-borde-suave' : 'bg-borde-suave'}`}>
+                    {!mant && (
+                      <div
+                        className="barra-ocupacion absolute inset-y-0 left-0 rounded-full overflow-hidden"
+                        style={{ width: listo ? `${hrs > 0 ? Math.max(pct, 3) : 0}%` : '0%', background: nivel.degradado, transitionDelay: retraso }}
+                      >
+                        {hrs > 0 && <span className="destello-barra" style={{ animationDelay: `calc(${retraso} + 1.1s)` }} />}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-4 pt-4 border-t border-borde flex flex-wrap gap-x-5 gap-y-2 text-xs text-texto-2">
+        {NIVELES.map((n) => (
+          <span key={n.clave} className="flex items-center gap-1.5">
+            <span className="h-2 w-5 rounded-full" style={{ background: n.degradado }} /> {n.nombre}
+          </span>
+        ))}
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-5 rounded-full rayado bg-borde" /> En mantenimiento
+        </span>
       </div>
     </div>
   );
@@ -199,6 +333,7 @@ export default function Panel() {
   const datos = useReservas(lunes, sumarDias(lunes, 13), { conLiberadas: false });
   const esAdmin = sesion.rol === 'ADMINISTRADOR';
   const gestiona = ROLES_QUE_RESERVAN.includes(sesion.rol);
+  const servidor = useDatos(() => servidorEspacios(), []).datos;
   const usuarios = useDatos(() => (esAdmin ? listarUsuarios({ estado: 'ACTIVO' }, sesion.token) : Promise.resolve(null)), [esAdmin, sesion.token]);
 
   // recargar al crear una reserva desde el panel lateral
@@ -249,7 +384,7 @@ export default function Panel() {
             ) : (
               <Kpi titulo="Espacios disponibles" valor={espaciosOk.length} detalle={`${enMantenimiento.length} en mantenimiento`} cargando={!d} />
             )}
-            <Kpi titulo="Reservas esta semana" valor={semana.length} detalle={`${totalHrs} horas apartadas`} cargando={!d} />
+            <Kpi titulo="Reservas esta semana" valor={semana.length} detalle={`${textoHoras(totalHrs)} apartadas`} cargando={!d} />
             <Kpi
               titulo="Ocupación de espacios"
               valor={`${ocupacion}%`}
@@ -263,7 +398,7 @@ export default function Panel() {
           <div className="grid xl:grid-cols-3 gap-6 mt-6">
             <Tarjeta className="xl:col-span-2">
               <EncabezadoTarjeta titulo="Ocupación por espacio esta semana" subtitulo={`Horas reservadas frente a ${HORAS_HABILES} hrs hábiles por espacio`} />
-              {d ? <Ocupacion espacios={d.espacios} reservas={semana} /> : <EsqueletoTabla filas={4} columnas={2} />}
+              {d ? <Ocupacion espacios={d.espacios} reservas={semana} servidor={servidor} /> : <EsqueletoTabla filas={4} columnas={2} />}
             </Tarjeta>
             {d ? <Hoy reservas={d.reservas} espacios={d.espacios} eventos={d.eventos} /> : <Tarjeta><EsqueletoTabla filas={4} columnas={1} /></Tarjeta>}
           </div>

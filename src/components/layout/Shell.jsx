@@ -63,9 +63,20 @@ function MenuLateral({ onNueva, cerrado }) {
               <Icono nombre="add" className="text-[22px]" />
             </button>
           ) : (
-            <Boton variante="oro" icono="add" onClick={onNueva} className="w-full">
-              Nueva reserva
-            </Boton>
+            // Boton dorado solido (el tinte claro de variante="oro" se veia deslavado sobre el azul de la barra)
+            <button
+              type="button"
+              onClick={onNueva}
+              className="group relative h-10 w-full overflow-hidden rounded-lg bg-gradient-to-b from-oro-claro to-oro text-marino-noche text-sm font-semibold shadow-[0_6px_18px_-6px_rgba(201,162,115,0.7)] ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-px hover:shadow-[0_10px_24px_-8px_rgba(201,162,115,0.9)] active:translate-y-0"
+            >
+              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full" aria-hidden="true" />
+              <span className="relative flex items-center justify-center gap-2">
+                <span className="grid size-5 place-items-center rounded-full bg-marino-noche/15 transition-transform duration-300 group-hover:rotate-90">
+                  <Icono nombre="add" className="text-[18px]" />
+                </span>
+                Nueva reserva
+              </span>
+            </button>
           ))}
         <nav className="flex flex-col gap-1">
           {MENU.filter((m) => !m.roles || m.roles.includes(sesion.rol)).map((m) => (
