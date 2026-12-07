@@ -1,11 +1,15 @@
 // Tarjeta pequena de clima para el panel: el ultimo pronostico guardado (ms-clima) de los proximos eventos.
 // Solo lee; para consultar un pronostico nuevo o cambiar los umbrales se abre la vista de Clima.
+// ESTUDIANTE / DOCENTE / INVITADO: ven los eventos de todo el campus, pero sin la probabilidad de lluvia (se muestra
+// como estara el cielo). Sus eventos inscritos abren su clima; los demas llevan a Eventos para inscribirse.
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import { listarEventos } from '../api/eventos';
 import { climaDeEvento } from '../api/misServicios';
-import { eventosProximos, grados, iconoClima, pct, tienePronostico } from '../utils/clima';
+import { misInscripciones } from '../api/inscripciones';
+import { ROLES_QUE_RESERVAN } from '../utils/formato';
+import { eventosProximos, grados, iconoClima, pct, primeraMayuscula, tienePronostico } from '../utils/clima';
 import { fechaCorta } from '../utils/fechas';
 import Icono from './Icono';
 import { EncabezadoTarjeta, EsqueletoTabla, Insignia, Tarjeta, Vacio } from './ui';
@@ -13,8 +17,14 @@ import { EncabezadoTarjeta, EsqueletoTabla, Insignia, Tarjeta, Vacio } from './u
 const CUANTOS = 3;
 
 // Proximos eventos con su ultimo pronostico. Si ms-clima no responde para uno, ese se muestra sin datos.
-async function cargar(token) {
-  const proximos = eventosProximos(await listarEventos({}, token)).slice(0, CUANTOS);
+// Para estudiante/docente/invitado tambien se traen sus inscripciones (si fallan, ningun evento cuenta como suyo).
+async function cargar(token, esStaff, usuarioId) {
+  const [eventos, inscripciones] = await Promise.all([
+    listarEventos({}, token),
+    esStaff ? Promise.resolve(null) : misInscripciones(usuarioId, token).catch(() => []),
+  ]);
+  const mios = new Set((inscripciones ?? []).filter((i) => i.estado !== 'CANCELADO').map((i) => String(i.eventoId)));
+  const proximos = eventosProximos(eventos).slice(0, CUANTOS);
   let sinServicio = false;
   const filas = await Promise.all(
     proximos.map(async (evento) => {
@@ -26,12 +36,13 @@ async function cargar(token) {
       }
     }),
   );
-  return { filas, sinServicio };
+  return { filas, sinServicio, mios };
 }
 
 export default function ClimaPanel({ className = '' }) {
   const { sesion } = useAuth();
-  const datos = useDatos(() => cargar(sesion.token), [sesion.token], 'clima-panel');
+  const esStaff = ROLES_QUE_RESERVAN.includes(sesion.rol);
+  const datos = useDatos(() => cargar(sesion.token, esStaff, sesion.usuarioId), [sesion.token, esStaff, sesion.usuarioId], `clima-panel-${sesion.usuarioId}`);
   const d = datos.datos;
 
   return (
@@ -55,7 +66,7 @@ export default function ClimaPanel({ className = '' }) {
           {d.filas.map(({ evento, clima }) => (
             <li key={evento.id}>
               <Link
-                to={`/clima?evento=${evento.id}`}
+                to={esStaff || d.mios.has(String(evento.id)) ? `/clima?evento=${evento.id}` : '/eventos'}
                 className="flex items-center gap-3 vidrio-sutil elevar rounded-2xl p-3"
               >
                 <span className={`grid place-items-center size-10 shrink-0 rounded-lg ${clima?.alertaRiesgo ? 'bg-aviso-tinte text-aviso-texto' : 'bg-marino-tinte text-marino'}`}>
@@ -65,7 +76,7 @@ export default function ClimaPanel({ className = '' }) {
                   <span className="block text-sm font-semibold text-texto truncate">{evento.titulo ?? `Evento #${evento.id}`}</span>
                   <span className="block text-xs text-texto-2 tabular">
                     {fechaCorta(evento.fecha)}
-                    {tienePronostico(clima) ? ` · Lluvia ${pct(clima.probabilidadLluvia)}` : ' · Sin pronóstico'}
+                    {!tienePronostico(clima) ? ' · Sin pronóstico' : esStaff ? ` · Lluvia ${pct(clima.probabilidadLluvia)}` : ` · ${primeraMayuscula(clima.condicionClimatica)}`}
                   </span>
                 </span>
                 {tienePronostico(clima) && (

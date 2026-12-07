@@ -1,5 +1,7 @@
 // Clima de los eventos (ms-clima).
-// Todos ven el ultimo pronostico guardado de cada evento y sus umbrales.
+// ORGANIZADOR / ADMINISTRADOR ven todos los eventos, con probabilidad de lluvia, viento y umbrales.
+// ESTUDIANTE / DOCENTE / INVITADO solo ven los eventos a los que estan inscritos, con el resumen del pronostico
+// (temperatura, condicion y lluvia esperada); no ven la probabilidad, el viento ni los umbrales.
 // ORGANIZADOR / ADMINISTRADOR ademas: piden un pronostico nuevo a OpenWeather y cambian los umbrales
 // (% de probabilidad de lluvia y viento en m/s). Si el pronostico llega a un umbral, ms-clima marca el evento EN_RIESGO.
 // Se puede abrir con ?evento=ID (lo usa la tarjeta de clima del panel).
@@ -8,6 +10,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useDatos from '../hooks/useDatos';
 import { listarEventos } from '../api/eventos';
+import { misInscripciones } from '../api/inscripciones';
 import { consultarClima, diasDeEvento, guardarUmbrales, umbralesDeEvento } from '../api/misServicios';
 import { ROLES_QUE_RESERVAN } from '../utils/formato';
 import { textoFechas, textoHorario } from '../utils/eventos';
@@ -70,7 +73,7 @@ function Medidor({ icono, titulo, valor, texto, umbral, textoUmbral, maximo }) {
   );
 }
 
-function Pronostico({ registro, umbral, cargando }) {
+function Pronostico({ registro, umbral, cargando, detalle }) {
   if (cargando)
     return (
       <div className="px-5 pb-5 space-y-4">
@@ -84,7 +87,7 @@ function Pronostico({ registro, umbral, cargando }) {
   if (!registro)
     return (
       <Vacio icono="cloud_off" titulo="Aún no hay pronóstico para este evento">
-        Un organizador o administrador puede consultarlo con el botón «Consultar pronóstico».
+        {detalle ? 'Un organizador o administrador puede consultarlo con el botón «Consultar pronóstico».' : 'El organizador lo consulta antes del evento. Vuelve a revisar más adelante.'}
       </Vacio>
     );
   if (!tienePronostico(registro))
@@ -103,7 +106,9 @@ function Pronostico({ registro, umbral, cargando }) {
     <div className="px-5 pb-5 space-y-4">
       {registro.alertaRiesgo && (
         <Aviso tipo="aviso" titulo="Clima de riesgo">
-          El pronóstico de este día llega a uno de los umbrales, así que el evento quedó marcado «En riesgo».
+          {detalle
+            ? 'El pronóstico de este día llega a uno de los umbrales, así que el evento quedó marcado «En riesgo».'
+            : 'Se espera mal clima para este día. Revisa tus notificaciones por si el evento cambia.'}
         </Aviso>
       )}
       <div className="flex flex-wrap items-center gap-4 vidrio-sutil rounded-2xl p-4">
@@ -126,6 +131,7 @@ function Pronostico({ registro, umbral, cargando }) {
           </p>
         </div>
       </div>
+      {detalle && (
       <div className="grid sm:grid-cols-2 gap-4">
         <Medidor
           icono="umbrella"
@@ -146,15 +152,17 @@ function Pronostico({ registro, umbral, cargando }) {
           maximo={Math.max(20, (umbral?.velocidadVientoMax ?? 0) * 1.5, registro.velocidadViento ?? 0)}
         />
       </div>
+      )}
       <p className="text-xs text-texto-2">
-        Consultado el {fechaHora(registro.fechaConsulta)} · Día del evento: {fechaHora(registro.fechaEvento)} · Se toma el peor valor de su horario
+        Consultado el {fechaHora(registro.fechaConsulta)} · Día del evento: {fechaHora(registro.fechaEvento)}
+        {detalle && ' · Se toma el peor valor de su horario'}
       </p>
     </div>
   );
 }
 
 // Fila de dias del evento (eventos de varios dias): cada uno con su icono, temperatura y % de lluvia
-function DiasEvento({ dias, elegido, onElegir }) {
+function DiasEvento({ dias, elegido, onElegir, detalle }) {
   return (
     <div className="px-5 pb-4">
       <p className="etiqueta text-texto-2 mb-2">Días del evento</p>
@@ -172,12 +180,14 @@ function DiasEvento({ dias, elegido, onElegir }) {
                 activo ? 'border-marino bg-marino-tinte' : 'border-borde hover:bg-superficie/50'
               }`}
             >
-              {d.alertaRiesgo && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-aviso" title="Supera un umbral" />}
+              {d.alertaRiesgo && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-aviso" title={detalle ? 'Supera un umbral' : 'Mal clima'} />}
               <span className="block etiqueta text-[10px] text-texto-2">{dia ? diaSemana(dia) : '—'}</span>
               <span className="block text-xs font-semibold text-texto tabular">{dia ? fechaCorta(dia).split(' ').slice(1).join(' ') : ''}</span>
               <Icono nombre={iconoClima(d)} className={`text-[26px] mt-1 justify-center w-full ${d.alertaRiesgo ? 'text-aviso-texto' : 'text-marino'}`} />
               <span className="block text-sm font-semibold text-texto tabular">{tienePronostico(d) ? grados(d.temperatura) : '—'}</span>
-              <span className="block text-[11px] text-texto-2 tabular">{tienePronostico(d) ? `Lluvia ${pct(d.probabilidadLluvia)}` : 'Sin datos'}</span>
+              <span className="block text-[11px] text-texto-2 tabular truncate">
+                {!tienePronostico(d) ? 'Sin datos' : detalle ? `Lluvia ${pct(d.probabilidadLluvia)}` : primeraMayuscula(d.condicionClimatica)}
+              </span>
             </button>
           );
         })}
@@ -284,21 +294,33 @@ export default function Clima() {
   const avisar = (m) => setMensaje({ ...m, id: Date.now() });
 
   const eventos = useDatos(() => listarEventos({}, sesion.token), [], 'eventos-clima');
-  const registro = useDatos(() => (eventoId ? diasDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId]);
+  // Estudiante, docente e invitado: solo los eventos a los que estan inscritos (sin los cancelados)
+  const inscripciones = useDatos(
+    () => (esStaff ? Promise.resolve(null) : misInscripciones(sesion.usuarioId, sesion.token)),
+    [esStaff, sesion.usuarioId],
+  );
+  const misEventos = useMemo(
+    () => (esStaff ? null : new Set((inscripciones.datos ?? []).filter((i) => i.estado !== 'CANCELADO').map((i) => String(i.eventoId)))),
+    [esStaff, inscripciones.datos],
+  );
+  const cargandoMios = !esStaff && !inscripciones.datos && !inscripciones.error;
+  // Si abre /clima?evento=ID de un evento que no es suyo, no se consulta
+  const permitido = !!eventoId && (esStaff || misEventos.has(eventoId));
+  const registro = useDatos(() => (permitido ? diasDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId, permitido]);
   const dias = registro.datos ?? null;
   const [elegido, setElegido] = useState(0);
   // Al cambiar de evento o al llegar una consulta nueva, se muestra el dia mas importante
   useEffect(() => setElegido(diaInicial(dias)), [dias]);
   const dia = dias?.[Math.min(elegido, dias.length - 1)] ?? null;
-  const umbral = useDatos(() => (eventoId ? umbralesDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId]);
+  const umbral = useDatos(() => (eventoId && esStaff ? umbralesDeEvento(eventoId, sesion.token) : Promise.resolve(null)), [eventoId, esStaff]);
 
   // Primero los proximos (los que se pueden pronosticar) y despues el resto
   const opciones = useMemo(() => {
-    const todos = eventos.datos ?? [];
+    const todos = (eventos.datos ?? []).filter((e) => esStaff || misEventos.has(String(e.id)));
     const proximos = eventosProximos(todos);
     const ids = new Set(proximos.map((e) => e.id));
     return { proximos, otros: [...todos].filter((e) => !ids.has(e.id)).sort((a, b) => b.id - a.id) };
-  }, [eventos.datos]);
+  }, [eventos.datos, esStaff, misEventos]);
   const evento = (eventos.datos ?? []).find((e) => String(e.id) === eventoId);
 
   const elegir = (id) => setParams(id ? { evento: id } : {}, { replace: true });
@@ -329,7 +351,7 @@ export default function Clima() {
         subtitulo={
           esStaff
             ? 'Consulta el pronóstico de cada evento y ajusta cuándo se considera en riesgo.'
-            : 'Revisa el pronóstico del clima para los eventos del campus.'
+            : 'Revisa el pronóstico del clima de los eventos a los que estás inscrito.'
         }
       >
         {mensaje && <AvisoTemporal key={mensaje.id} mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
@@ -339,12 +361,25 @@ export default function Clima() {
         <Tarjeta>
           <ErrorServicio servicio="El servicio de eventos" onReintentar={eventos.recargar} />
         </Tarjeta>
+      ) : inscripciones.error && !inscripciones.datos ? (
+        <Tarjeta>
+          <ErrorServicio servicio="El servicio de inscripciones" onReintentar={inscripciones.recargar} />
+        </Tarjeta>
+      ) : !esStaff && !cargandoMios && eventos.datos && opciones.proximos.length + opciones.otros.length === 0 ? (
+        <Tarjeta>
+          <Vacio icono="event_busy" titulo="Aún no estás inscrito a ningún evento">
+            Cuando te inscribas a un evento podrás ver aquí su pronóstico.{' '}
+            <Link to="/eventos" className="font-semibold text-marino hover:underline">
+              Ver eventos
+            </Link>
+          </Vacio>
+        </Tarjeta>
       ) : (
         <div className="flex flex-col gap-6">
           <Tarjeta className="p-5 flex flex-wrap items-end gap-4">
             <Campo etiqueta="Evento" className="min-w-[240px] flex-1">
-              <Selector value={eventoId} onChange={(e) => elegir(e.target.value)} disabled={eventos.cargando && !eventos.datos}>
-                <option value="">{eventos.cargando && !eventos.datos ? 'Cargando eventos...' : 'Elige un evento'}</option>
+              <Selector value={eventoId} onChange={(e) => elegir(e.target.value)} disabled={(eventos.cargando && !eventos.datos) || cargandoMios}>
+                <option value="">{(eventos.cargando && !eventos.datos) || cargandoMios ? 'Cargando eventos...' : 'Elige un evento'}</option>
                 {opciones.proximos.length > 0 && (
                   <optgroup label="Próximos">
                     {opciones.proximos.map((e) => (
@@ -355,7 +390,7 @@ export default function Clima() {
                   </optgroup>
                 )}
                 {opciones.otros.length > 0 && (
-                  <optgroup label="Otros eventos">
+                  <optgroup label={esStaff ? 'Otros eventos' : 'Eventos pasados'}>
                     {opciones.otros.map((e) => (
                       <option key={e.id} value={String(e.id)}>
                         {e.titulo ?? `Evento #${e.id}`}
@@ -380,12 +415,20 @@ export default function Clima() {
           {!eventoId ? (
             <Tarjeta>
               <Vacio icono="partly_cloudy_day" titulo="Elige un evento">
-                Verás su último pronóstico, la probabilidad de lluvia, el viento y los umbrales de riesgo.
+                {esStaff
+                  ? 'Verás su último pronóstico, la probabilidad de lluvia, el viento y los umbrales de riesgo.'
+                  : 'Verás su último pronóstico: temperatura, cómo estará el cielo y la lluvia esperada.'}
+              </Vacio>
+            </Tarjeta>
+          ) : !cargandoMios && !permitido ? (
+            <Tarjeta>
+              <Vacio icono="lock" titulo="Este evento no está en tus inscripciones">
+                Solo puedes ver el clima de los eventos a los que estás inscrito. Elige uno de la lista.
               </Vacio>
             </Tarjeta>
           ) : (
-            <div className="grid xl:grid-cols-3 gap-6">
-              <Tarjeta className="xl:col-span-2 min-w-0">
+            <div className={esStaff ? 'grid xl:grid-cols-3 gap-6' : ''}>
+              <Tarjeta className={esStaff ? 'xl:col-span-2 min-w-0' : 'min-w-0'}>
                 <EncabezadoTarjeta
                   titulo={evento?.titulo ?? `Evento #${eventoId}`}
                   subtitulo={evento ? [textoFechas(evento), textoHorario(evento)].filter(Boolean).join(' · ') : 'Último pronóstico guardado'}
@@ -396,11 +439,12 @@ export default function Clima() {
                   <ErrorServicio servicio="El servicio de clima" mensaje={mensajeClima(registro.error)} onReintentar={registro.recargar} />
                 ) : (
                   <>
-                    {dias?.length > 1 && <DiasEvento dias={dias} elegido={elegido} onElegir={setElegido} />}
-                    <Pronostico registro={dia} umbral={umbral.datos} cargando={registro.cargando && !registro.datos} />
+                    {dias?.length > 1 && <DiasEvento dias={dias} elegido={elegido} onElegir={setElegido} detalle={esStaff} />}
+                    <Pronostico registro={dia} umbral={umbral.datos} cargando={(registro.cargando && !registro.datos) || cargandoMios} detalle={esStaff} />
                   </>
                 )}
               </Tarjeta>
+              {esStaff && (
               <Umbrales
                 eventoId={eventoId}
                 umbral={umbral.datos}
@@ -411,6 +455,7 @@ export default function Clima() {
                 onGuardado={umbral.recargar}
                 onMensaje={avisar}
               />
+              )}
             </div>
           )}
         </div>
