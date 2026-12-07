@@ -20,7 +20,7 @@ async function cargar(sesion) {
     misInscripciones(usuarioId, token),
     SOLICITA.includes(rol) ? misSolicitudes(usuarioId, token).catch(() => null) : Promise.resolve([]),
     listarEventos({}, token).catch(() => null),
-    rol === 'INVITADO' ? Promise.resolve([]) : misAsistencias(usuarioId, token).catch(() => null),
+    misAsistencias(usuarioId, token).catch(() => null),
   ]);
   return { inscripciones: inscripciones ?? [], solicitudes, eventos, asistencias };
 }
@@ -285,7 +285,7 @@ export default function MisInscripciones() {
     <>
       <TituloPagina
         titulo="Mis inscripciones"
-        subtitulo={solicita ? 'Solicita tu lugar en los eventos del instituto y revisa tus inscripciones.' : 'Inscríbete a los eventos del instituto, consulta tu asistencia y tu pase QR.'}
+        subtitulo={solicita ? 'Solicita tu lugar en los eventos del instituto, revisa tus inscripciones, tu asistencia y tu pase QR.' : 'Inscríbete a los eventos del instituto, consulta tu asistencia y tu pase QR.'}
       >
         {mensaje && <AvisoTemporal key={mensaje.id} mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
         <Boton variante="secundario" icono="refresh" onClick={datos.recargar} cargando={datos.cargando && !!d}>
@@ -398,7 +398,7 @@ export default function MisInscripciones() {
                 {i.estado === 'EN_LISTA_ESPERA' ? (
                   <Aviso tipo="aviso">El cupo está lleno. Si alguien cancela, pasarás a inscrito automáticamente.</Aviso>
                 ) : (
-                  sesion.rol !== 'INVITADO' && (d.asistencias ? <BarraAsistencia asistencia={asistenciaDe(i.id)} /> : <p className="text-xs text-tenue">No se pudo consultar tu asistencia.</p>)
+                  d.asistencias ? <BarraAsistencia asistencia={asistenciaDe(i.id)} /> : <p className="text-xs text-tenue">No se pudo consultar tu asistencia.</p>
                 )}
                 <div className="mt-auto flex flex-wrap justify-end gap-2 pt-3 border-t border-borde-suave">
                   {!terminado && (
