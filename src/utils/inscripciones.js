@@ -4,8 +4,8 @@ import { hoyIso } from './fechas';
 // Quien se inscribe directo y quien tiene que pedirlo (lo decide ms-inscripciones con el tipo de usuario)
 export const INSCRIBE_DIRECTO = ['ESTUDIANTE'];
 export const SOLICITA = ['DOCENTE', 'INVITADO'];
-// Solo el estudiante (y organizador/administrador) puede generar su pase QR en ms-qr
-export const TIENE_QR = ['ESTUDIANTE'];
+// Quien ve su pase QR (ms-qr solo deja generar el de una inscripcion propia)
+export const TIENE_QR = ['ESTUDIANTE', 'DOCENTE', 'INVITADO'];
 
 // Folio legible de una inscripcion: ITCH-INS-0012
 export const folioInscripcion = (id) => `ITCH-INS-${String(id).padStart(4, '0')}`;
