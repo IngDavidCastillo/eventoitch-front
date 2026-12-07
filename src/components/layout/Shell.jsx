@@ -1,7 +1,7 @@
 // Esqueleto de las pantallas privadas, como en los disenos de Stitch: barra de vidrio flotante arriba
 // (marca, ruta, servicios, avisos, tema y perfil), pie institucional y un dock de vidrio flotante abajo. Tambien abre el panel "Nueva reserva"
 // desde cualquier pantalla con useNuevaReserva().
-import { Suspense, createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES_QUE_RESERVAN, nombreCompleto, nombreTipo } from '../../utils/formato';
@@ -55,7 +55,7 @@ function BarraSuperior() {
           <Icono nombre="chevron_right" className="text-[16px] text-tenue" />
           <span className="font-semibold text-texto truncate">{TITULOS[pathname] ?? 'EventoITCH'}</span>
         </nav>
-        <p className="md:hidden font-titulo font-semibold text-texto truncate">{TITULOS[pathname]}</p>
+        <p className="hidden sm:block md:hidden font-titulo font-semibold text-texto truncate">{TITULOS[pathname]}</p>
         <div className="barra-iconos ml-auto flex items-center gap-1.5 sm:gap-2">
           <IndicadorServicios />
           <CampanaNotificaciones />
@@ -84,24 +84,12 @@ function PieInstitucional() {
   );
 }
 
-// Pestanas abajo en celular: Inicio, Agenda, Reservas, Perfil y "Mas" (lo demas del menu lateral que puede ver
-// su rol: Usuarios, Categorias, Espacios... y Cerrar sesion). Asi se llega a todo desde el telefono.
-const TABS_CELULAR = ['/panel', '/agenda', '/reservas', '/perfil'];
-
 function BarraCelular({ onNueva }) {
   const { sesion, cerrarSesion } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [mas, setMas] = useState(false);
+  const dockCelular = useRef(null);
   const reserva = ROLES_QUE_RESERVAN.includes(sesion.rol);
-  const tabs = [
-    { a: '/panel', texto: 'Inicio', icono: 'home' },
-    { a: '/agenda', texto: 'Agenda', icono: 'calendar_month' },
-    { a: '/reservas', texto: 'Reservas', icono: 'event_available' },
-    { a: '/perfil', texto: 'Perfil', icono: 'person' },
-  ];
-  const extras = MENU.filter((m) => !TABS_CELULAR.includes(m.a) && (!m.roles || m.roles.includes(sesion.rol)));
-  const enExtra = extras.some((m) => pathname.startsWith(m.a));
   // Escritorio: dock como en Stitch con todas las opciones del rol (etiquetas cortas para que quepan) + Perfil
   const CORTOS = {
     '/inscripciones': 'Inscrito', '/pase-lista': 'Pase', '/constancias': 'Constancia', '/notificaciones': 'Avisos', '/agenda': 'Agenda',
@@ -112,6 +100,14 @@ function BarraCelular({ onNueva }) {
     { a: '/perfil', titulo: 'Mi perfil', icono: 'person', texto: 'Perfil' },
   ];
   const claseDock = 'shrink-0 flex flex-col items-center justify-center gap-1 min-w-[62px] px-2.5 py-2 rounded-full text-[12px] font-medium whitespace-nowrap transition-all duration-200';
+  const claseCelular = 'snap-center shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[58px] px-1.5 py-1.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors';
+  // Centra la opcion activa en el dock del celular (solo se mueve de lado, la pagina no se recorre)
+  useEffect(() => {
+    const nav = dockCelular.current;
+    const activo = nav?.querySelector('.dock-activo');
+    if (!nav || !activo) return;
+    nav.scrollTo({ left: activo.offsetLeft - (nav.clientWidth - activo.offsetWidth) / 2, behavior: 'smooth' });
+  }, [pathname]);
   return (
     <>
       {reserva && (
@@ -154,10 +150,15 @@ function BarraCelular({ onNueva }) {
         </button>
       </nav>
 
-      {/* Celular: 4 pestañas fijas + Más */}
-      <nav aria-label="Navegación" className="lg:hidden fixed z-30 bottom-3 inset-x-3 mx-auto max-w-md p-1.5 rounded-full vidrio grid grid-cols-5 gap-0.5">
-        {tabs.map((t) => (
-          <NavLink key={t.a} to={t.a} className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[11px] font-medium transition-all ${isActive ? 'dock-activo text-marino' : 'text-texto-2'}`}>
+      {/* Celular y tablet: el mismo dock de vidrio con TODAS las opciones del rol, Perfil y Salir.
+          Se desliza de lado; al cambiar de pantalla la opcion activa se centra sola. */}
+      <nav
+        ref={dockCelular}
+        aria-label="Navegación"
+        className="dock-celular lg:hidden fixed z-30 bottom-3 inset-x-3 mx-auto max-w-2xl flex items-center gap-0.5 p-1.5 rounded-full vidrio overflow-x-auto snap-x snap-mandatory"
+      >
+        {itemsDock.map((t) => (
+          <NavLink key={t.a} to={t.a} title={t.titulo} className={({ isActive }) => `${claseCelular} ${isActive ? 'dock-activo text-marino font-semibold' : 'text-texto-2'}`}>
             {({ isActive }) => (
               <>
                 <Icono nombre={t.icono} className="text-[22px]" relleno={isActive} />
@@ -168,45 +169,17 @@ function BarraCelular({ onNueva }) {
         ))}
         <button
           type="button"
-          onClick={() => setMas(true)}
-          aria-label="Más opciones"
-          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[11px] font-medium ${enExtra ? 'dock-activo text-marino' : 'text-texto-2'}`}
+          onClick={async () => {
+            await cerrarSesion();
+            navigate('/login');
+          }}
+          title="Cerrar sesión"
+          className={`${claseCelular} text-peligro-texto`}
         >
-          <Icono nombre="menu" className="text-[22px]" />
-          Más
+          <Icono nombre="logout" className="text-[22px]" />
+          Salir
         </button>
       </nav>
-
-      <Modal abierto={mas} onCerrar={() => setMas(false)} ancho="max-w-sm">
-        <div className="p-4">
-          <p className="etiqueta text-texto-2 px-2 mb-2">Más opciones</p>
-          <nav className="flex flex-col gap-1">
-            {extras.map((m) => (
-              <NavLink
-                key={m.a}
-                to={m.a}
-                onClick={() => setMas(false)}
-                className={({ isActive }) => `flex items-center gap-3 h-12 px-3 rounded-lg text-sm ${isActive ? 'bg-marino-tinte text-marino font-semibold' : 'text-texto hover:bg-borde-suave'}`}
-              >
-                <Icono nombre={m.icono} className="text-[22px]" />
-                {m.texto}
-              </NavLink>
-            ))}
-            <button
-              type="button"
-              onClick={async () => {
-                setMas(false);
-                await cerrarSesion();
-                navigate('/login');
-              }}
-              className="flex items-center gap-3 h-12 px-3 rounded-lg text-sm text-peligro-texto hover:bg-peligro-tinte"
-            >
-              <Icono nombre="logout" className="text-[22px]" />
-              Cerrar sesión
-            </button>
-          </nav>
-        </div>
-      </Modal>
     </>
   );
 }

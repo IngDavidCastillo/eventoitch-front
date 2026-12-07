@@ -502,3 +502,6 @@ input:-webkit-autofill:active {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 20px -8px rgba(0, 0, 0, 0.5);
   color: #ffffff;
 }
+/* Dock del celular: se desliza de lado sin mostrar la barra de scroll */
+.dock-celular { scrollbar-width: none; overscroll-behavior-x: contain; }
+.dock-celular::-webkit-scrollbar { display: none; }
