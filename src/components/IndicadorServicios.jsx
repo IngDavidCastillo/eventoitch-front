@@ -65,8 +65,9 @@ export default function IndicadorServicios() {
         )}
       </button>
 
+      {/* En celular la ventana ocupa el ancho de la barra de arriba (fixed: se mide desde la pildora de vidrio), para que no se salga por la izquierda */}
       {abierto && (
-        <div className="absolute right-0 top-12 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-borde bg-superficie shadow-xl">
+        <div className="fixed left-0 right-0 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-12 z-50 sm:w-96 rounded-xl border border-borde bg-superficie shadow-xl">
           <div className="flex items-start justify-between gap-3 border-b border-borde px-4 py-3">
             <div>
               <p className="font-titulo font-semibold text-texto">Estado de los servicios</p>
