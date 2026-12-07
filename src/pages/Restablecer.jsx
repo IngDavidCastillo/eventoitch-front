@@ -62,7 +62,7 @@ export default function Restablecer() {
         ]}
         pie={<p className="italic text-white/85">"Tu cuenta, siempre en tus manos."</p>}
       />
-      <main className="relative flex-1 flex flex-col items-center justify-center px-5 py-10">
+      <main className="relative flex-1 flex flex-col items-center justify-center px-5 pt-20 pb-10 sm:py-10">
         <BotonTema className="absolute top-4 right-4 bg-superficie" />
         <div className="w-full max-w-[420px]">
           <div className="lg:hidden mb-10 flex justify-center">

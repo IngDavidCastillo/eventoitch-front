@@ -106,21 +106,27 @@ export default function Inicio() {
     <div className="min-h-screen">
       {/* Barra superior de vidrio, flotante */}
       <header className="sticky top-0 z-20 px-3 md:px-6 pt-3">
-        <div className="vidrio-fuerte max-w-6xl mx-auto rounded-full h-14 pl-4 pr-2 flex items-center gap-6">
-          <Marca />
+        <div className="vidrio-fuerte max-w-6xl mx-auto rounded-full h-14 pl-2 sm:pl-4 pr-2 flex items-center gap-2 sm:gap-6">
+          {/* En celular solo el logo, para que quepan los botones en una linea */}
+          <Link to="/" className="sm:hidden shrink-0" aria-label="EventoITCH">
+            <img src="/img/logo-icono.png" alt="" width={40} height={40} className="size-10 rounded-full ring-1 ring-borde shadow-sm" />
+          </Link>
+          <div className="hidden sm:block">
+            <Marca />
+          </div>
           <nav className="hidden md:flex items-center gap-6 text-sm text-texto-2 ml-4">
             <a href="#eventos" className="hover:text-texto">Eventos</a>
             <a href="#espacios" className="hover:text-texto">Espacios</a>
             <a href="#como-funciona" className="hover:text-texto">Cómo funciona</a>
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <BotonTema />
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <BotonTema className="!rounded-full" />
             {sesion ? (
-              <Link to="/panel" className={`${PRIMARIO} h-10 px-5 text-sm`}>Ir a mi panel</Link>
+              <Link to="/panel" className={`${PRIMARIO} h-10 px-4 sm:px-5 text-sm whitespace-nowrap`}>Ir a mi panel</Link>
             ) : (
               <>
-                <Link to="/login" className={`${SECUNDARIO} h-10 px-4 text-sm`}>Iniciar sesión</Link>
-                <Link to="/registro" className={`${PRIMARIO} hidden sm:inline-flex h-10 px-5 text-sm`}>Crear cuenta</Link>
+                <Link to="/login" className={`${SECUNDARIO} h-10 px-3.5 sm:px-4 text-[13px] sm:text-sm whitespace-nowrap`}>Iniciar sesión</Link>
+                <Link to="/registro" className={`${PRIMARIO} h-10 px-3.5 sm:px-5 text-[13px] sm:text-sm whitespace-nowrap`}>Crear cuenta</Link>
               </>
             )}
           </div>

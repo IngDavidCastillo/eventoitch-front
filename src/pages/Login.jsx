@@ -300,7 +300,7 @@ export default function Login() {
   const aviso = state?.aviso ?? (cierre ? { titulo: 'Tu sesión se cerró', mensaje: cierre } : null);
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-20 pb-10 sm:py-10">
       <BotonTema className="absolute top-4 right-4" />
       <main className="vidrio aparecer relative w-full max-w-[440px] rounded-3xl px-6 py-8 sm:px-8">
           <div className="flex flex-col items-center text-center">

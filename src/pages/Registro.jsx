@@ -172,7 +172,7 @@ export default function Registro() {
   const usuario = form.tipoUsuario === 'ESTUDIANTE' ? form.numeroControl : form.email;
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-20 pb-10 sm:py-10">
       <BotonTema className="absolute top-4 right-4" />
       <main className="vidrio aparecer w-full max-w-[560px] rounded-3xl p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-6">
