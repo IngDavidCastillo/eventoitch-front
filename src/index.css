@@ -505,3 +505,9 @@ input:-webkit-autofill:active {
 /* Dock del celular: se desliza de lado sin mostrar la barra de scroll */
 .dock-celular { scrollbar-width: none; overscroll-behavior-x: contain; }
 .dock-celular::-webkit-scrollbar { display: none; }
+/* Celular: un hijo de una cuadricula (grid) no debe ser mas ancho que su columna. Sin esto, un texto con
+   "truncate" o "whitespace-nowrap" estiraba la tarjeta y se cortaba por la derecha. Va en @layer base
+   para que una clase min-w-* de Tailwind lo pueda cambiar. */
+@layer base {
+  .grid > * { min-width: 0; }
+}

@@ -453,8 +453,8 @@ export default function Panel() {
             ) : (
               <ul className="escalonado px-5 pb-5 space-y-3">
                 {proximas.map((r) => (
-                  <li key={r.id} className="flex items-center gap-4 vidrio-sutil elevar rounded-2xl p-4">
-                    <div className="w-14 text-center rounded-xl bg-marino-tinte text-marino py-1.5">
+                  <li key={r.id} className="flex items-center gap-3 sm:gap-4 vidrio-sutil elevar rounded-2xl p-3 sm:p-4">
+                    <div className="w-14 shrink-0 text-center rounded-xl bg-marino-tinte text-marino py-1.5">
                       <p className="font-titulo text-lg font-semibold leading-none tabular">{Number(r.fecha.slice(8))}</p>
                       <p className="etiqueta text-[10px] text-texto-2 mt-1">{fechaCorta(r.fecha).split(' ').pop()}</p>
                     </div>
@@ -464,8 +464,10 @@ export default function Panel() {
                         <span className="flex items-center gap-1"><Icono nombre="location_on" className="text-[16px]" />{nombreEspacio(d.espacios, r.espacioId)}</span>
                         <span className="flex items-center gap-1 tabular"><Icono nombre="schedule" className="text-[16px]" />{r.horaInicio} – {r.horaFin}</span>
                       </p>
+                      {/* En celular el estado va debajo, para que el nombre del evento tenga espacio */}
+                      <div className="sm:hidden mt-1.5"><Estado valor={estadoVisible(r)} /></div>
                     </div>
-                    <Estado valor={estadoVisible(r)} />
+                    <div className="hidden sm:block shrink-0"><Estado valor={estadoVisible(r)} /></div>
                   </li>
                 ))}
               </ul>
