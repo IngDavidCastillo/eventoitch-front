@@ -1,4 +1,4 @@
-// Avisos flotantes (toasts) con la libreria Sileo. Salen arriba a la izquierda, debajo de la barra de arriba,
+// Avisos flotantes (toasts) con la libreria Sileo. Salen arriba al centro, justo debajo de la barra de arriba,
 // para que se vean aunque la pagina este recorrida hacia abajo.
 // <Notificador /> va una sola vez en main.jsx; para mostrar uno se llama a avisar({ tipo, texto }).
 import { useEffect, useState } from 'react';
@@ -45,5 +45,5 @@ function useTemaApp() {
 
 export default function Notificador() {
   const tema = useTemaApp();
-  return <Toaster position="top-left" theme={tema} offset={{ top: 64, left: 0 }} />;
+  return <Toaster position="top-center" theme={tema} offset={{ top: 64 }} />;
 }
