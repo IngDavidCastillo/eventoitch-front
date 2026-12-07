@@ -8,7 +8,7 @@ import { COLORES, GraficaBarras, GraficaDona } from '../components/Graficas';
 import { actualizarUsuario, cambiarEstado, listarUsuarios, marcarCorreoVerificado, reenviarCodigoDe, subirFoto } from '../api/usuarios';
 import { correoNoEnviado, credencialQrDe, enviarEnlaceRestablecer, quitarDosPasos, registroAdmin, restablecerPassword } from '../api/auth';
 import Icono from '../components/Icono';
-import { Aviso, Avatar, Indicador, Boton, Confirmar, Insignia, SelectorFoto, Campo, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Panel, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
+import { Aviso, AvisoTemporal, Avatar, Indicador, Boton, Confirmar, Insignia, SelectorFoto, Campo, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Panel, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 import { TIPOS, documento, nombreCompleto, nombreTipo, telefono } from '../utils/formato';
 
 const CON_RFC = ['DOCENTE', 'ADMINISTRADOR', 'ORGANIZADOR'];
@@ -615,11 +615,7 @@ export default function Usuarios() {
         </Boton>
       </TituloPagina>
 
-      {mensaje && (
-        <Aviso tipo={mensaje.tipo} onCerrar={() => setMensaje(null)} className="mb-4">
-          {mensaje.texto}
-        </Aviso>
-      )}
+      {mensaje && <AvisoTemporal mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
 
       {datos.datos && (
         <>

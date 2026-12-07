@@ -7,7 +7,7 @@ import useReservas from '../hooks/useReservas';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { liberarEvento, liberarReserva } from '../api/agenda';
 import Icono from '../components/Icono';
-import { Aviso, Boton, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
+import { AvisoTemporal, Boton, Entrada, Estado, ErrorServicio, EsqueletoTabla, Modal, Pestanas, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 import { ROLES_QUE_RESERVAN, folio, nombreEspacio, nombreEvento } from '../utils/formato';
 import { diasEntre, estadoVisible, fechaCorta, hoyIso, lunesDe, sumarDias, yaConcluyo } from '../utils/fechas';
 import { preferencia } from '../utils/preferencias';
@@ -218,11 +218,7 @@ export default function Reservas() {
         )}
       </TituloPagina>
 
-      {mensaje && (
-        <Aviso tipo={mensaje.tipo} onCerrar={() => setMensaje(null)} className="mb-4">
-          {mensaje.texto}
-        </Aviso>
-      )}
+      {mensaje && <AvisoTemporal mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
 
       <Tarjeta className="p-4 mb-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">

@@ -8,7 +8,7 @@ import useDatos from '../hooks/useDatos';
 import { crearEnDispositivo, soportaLlaves } from '../utils/llavesAcceso';
 import { haceCuanto } from '../utils/fechas';
 import Icono from './Icono';
-import { Aviso, Boton, Campo, Confirmar, Entrada, Esqueleto, Modal, Tarjeta } from './ui';
+import { Aviso, AvisoTemporal, Boton, Campo, Confirmar, Entrada, Esqueleto, Modal, Tarjeta } from './ui';
 
 const fecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium' });
 
@@ -126,11 +126,7 @@ export default function LlavesAcceso() {
 
       <div className="mt-5 space-y-4">
         {!soportaLlaves() && <Aviso tipo="aviso">Este navegador no admite llaves de acceso. Prueba con Chrome, Edge, Safari o Firefox actualizados.</Aviso>}
-        {mensaje && (
-          <Aviso tipo={mensaje.tipo} onCerrar={() => setMensaje(null)}>
-            {mensaje.texto}
-          </Aviso>
-        )}
+        {mensaje && <AvisoTemporal mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
         {!llaves && datos.cargando && <Esqueleto className="h-12 w-full rounded-lg" />}
         {!llaves && datos.error && <Aviso tipo="error">No se pudieron cargar tus llaves: {datos.error.message}</Aviso>}
         {llaves?.length === 0 && <p className="text-sm text-texto-2">Todavía no tienes llaves de acceso.</p>}

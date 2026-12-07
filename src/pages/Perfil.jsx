@@ -13,7 +13,7 @@ import useDatos from '../hooks/useDatos';
 import useRecargaAlCrear from '../hooks/useRecargaAlCrear';
 import { ATAJOS, useNuevaReserva } from '../components/layout/Shell';
 import Icono from '../components/Icono';
-import { Aviso, Avatar, Boton, Campo, Entrada, Esqueleto, Estado, Insignia, Interruptor, Modal, Pestanas, Segmentado, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
+import { Aviso, AvisoTemporal, Avatar, Boton, Campo, Entrada, Esqueleto, Estado, Insignia, Interruptor, Modal, Pestanas, Segmentado, Selector, Tarjeta, TituloPagina, Vacio } from '../components/ui';
 import Contador from '../components/Contador';
 import { Anillo, GraficaArea } from '../components/Graficas';
 import DosPasos from '../components/DosPasos';
@@ -212,11 +212,7 @@ function MiInformacion({ mensaje, onMensaje }) {
         <Tarjeta className="p-6">
           <h2 className="font-titulo text-lg font-semibold text-texto">Datos personales</h2>
           <p className="text-sm text-texto-2 mt-0.5 mb-5">Así te ven los demás en EventoITCH.</p>
-          {mensaje && (
-            <Aviso tipo={mensaje.tipo} onCerrar={() => onMensaje(null)} className="mb-5">
-              {mensaje.texto}
-            </Aviso>
-          )}
+          {mensaje && <AvisoTemporal mensaje={mensaje} onCerrar={() => onMensaje(null)} />}
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo etiqueta="Nombre" obligatorio error={errores.nombre}>
               <Entrada name="nombre" value={form.nombre} onChange={cambiar} error={errores.nombre} />
@@ -523,11 +519,7 @@ function Seguridad() {
         <Tarjeta className="p-6">
           <h2 className="font-titulo text-lg font-semibold text-texto">Cambiar contraseña</h2>
           <p className="text-sm text-texto-2 mt-0.5 mb-5">Al menos 8 caracteres, con letras y números. No uses tu usuario ni contraseñas comunes como 12345678.</p>
-          {mensaje && (
-            <Aviso tipo={mensaje.tipo} onCerrar={() => setMensaje(null)} className="mb-5">
-              {mensaje.texto}
-            </Aviso>
-          )}
+          {mensaje && <AvisoTemporal mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
           <div className="space-y-4">
             <Campo etiqueta="Contraseña actual" obligatorio error={errores.actual}>
               <Entrada icono="lock" name="actual" type={ver ? 'text' : 'password'} autoComplete="current-password" value={form.actual} onChange={cambiar} error={errores.actual} derecha={ojo} />
@@ -774,11 +766,7 @@ function MisReservas() {
 
       {d?.reservas.length > 0 && <Resumen reservas={d.reservas} espacios={d.espacios} />}
 
-      {mensaje && (
-        <Aviso tipo={mensaje.tipo} onCerrar={() => setMensaje(null)} className="mb-4">
-          {mensaje.texto}
-        </Aviso>
-      )}
+      {mensaje && <AvisoTemporal mensaje={mensaje} onCerrar={() => setMensaje(null)} />}
 
       <Tarjeta className="overflow-hidden">
         {!d && datos.cargando && (

@@ -511,3 +511,5 @@ input:-webkit-autofill:active {
 @layer base {
   .grid > * { min-width: 0; }
 }
+/* Avisos flotantes (Sileo): por encima de las ventanas (Modal usa z-50) */
+[data-sileo-viewport] { z-index: 70 !important; }

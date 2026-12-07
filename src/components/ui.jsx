@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { urlFoto } from '../api/cliente';
 import { TIPOS_FOTO, prepararFoto } from '../utils/imagen';
 import Icono from './Icono';
+import { avisar } from './Notificador';
 import Contador from './Contador';
 
 // ---------- Botones ----------
@@ -518,34 +519,16 @@ export function AreaTexto({ error, rows = 4, className = '', ...props }) {
   );
 }
 
-// ---------- Aviso temporal de un renglón ----------
-// Para ponerlo junto al botón de TituloPagina. Mide lo mismo que un botón (h-10) para que el encabezado no
-// cambie de alto; lo que no cabe termina en "..." y se ve completo en el globo. El de éxito se desvanece a los 6 s.
-// Cada mensaje nuevo debe llevar su propio `key` (ej. un id) para que empiece otra vez visible.
+// ---------- Aviso temporal ----------
+// Muestra el mensaje como aviso flotante (toast de Sileo, arriba a la izquierda) y lo quita del estado de la pagina.
+// mensaje: { tipo: 'exito' | 'error' | 'aviso' | 'info', texto, titulo? }
 export function AvisoTemporal({ mensaje, onCerrar }) {
-  const [saliendo, setSaliendo] = useState(false);
   useEffect(() => {
-    if (mensaje.tipo !== 'exito') return;
-    const t = setTimeout(() => setSaliendo(true), 6000);
-    return () => clearTimeout(t);
+    avisar(mensaje);
+    onCerrar?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mensaje]);
-  useEffect(() => {
-    if (!saliendo) return;
-    const t = setTimeout(onCerrar, 500);
-    return () => clearTimeout(t);
-  }, [saliendo, onCerrar]);
-  // Dos capas: la de afuera entra con la animación "aparecer"; la de adentro se desvanece al salir
-  return (
-    <div className="aparecer min-w-0 w-full sm:w-auto sm:max-w-[600px]" role="region" aria-label="Avisos">
-      <div className={`transition-opacity duration-500 ${saliendo ? 'opacity-0' : 'opacity-100'}`}>
-        <Aviso tipo={mensaje.tipo} onCerrar={() => setSaliendo(true)} className="h-10 items-center py-0">
-          <Globo texto={mensaje.texto} className="block">
-            <span className="block truncate">{mensaje.texto}</span>
-          </Globo>
-        </Aviso>
-      </div>
-    </div>
-  );
+  return null;
 }
 
 // ---------- Menú desplegable ----------
