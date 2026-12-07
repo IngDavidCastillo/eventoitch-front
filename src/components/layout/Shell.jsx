@@ -1,7 +1,7 @@
 // Esqueleto de las pantallas privadas, como en los disenos de Stitch: barra de vidrio flotante arriba
 // (marca, ruta, servicios, avisos, tema y perfil), pie institucional y un dock de vidrio flotante abajo. Tambien abre el panel "Nueva reserva"
 // desde cualquier pantalla con useNuevaReserva().
-import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Suspense, createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES_QUE_RESERVAN, nombreCompleto, nombreTipo } from '../../utils/formato';
@@ -87,13 +87,6 @@ function PieInstitucional() {
 // Pestanas abajo en celular: Inicio, Agenda, Reservas, Perfil y "Mas" (lo demas del menu lateral que puede ver
 // su rol: Usuarios, Categorias, Espacios... y Cerrar sesion). Asi se llega a todo desde el telefono.
 const TABS_CELULAR = ['/panel', '/agenda', '/reservas', '/perfil'];
-// Las que siempre van en el dock de escritorio (iconos como en el diseno de Stitch)
-const DOCK = [
-  { a: '/panel', texto: 'Inicio', icono: 'home' },
-  { a: '/agenda', texto: 'Agenda', icono: 'calendar_month' },
-  { a: '/reservas', texto: 'Reservas', icono: 'bookmark_added' },
-  { a: '/eventos', texto: 'Eventos', icono: 'celebration' },
-];
 
 function BarraCelular({ onNueva }) {
   const { sesion, cerrarSesion } = useAuth();
@@ -109,24 +102,16 @@ function BarraCelular({ onNueva }) {
   ];
   const extras = MENU.filter((m) => !TABS_CELULAR.includes(m.a) && (!m.roles || m.roles.includes(sesion.rol)));
   const enExtra = extras.some((m) => pathname.startsWith(m.a));
-  const extrasDock = MENU.filter((m) => !DOCK.some((d) => d.a === m.a) && (!m.roles || m.roles.includes(sesion.rol)));
-  const enExtraDock = extrasDock.some((m) => pathname.startsWith(m.a));
-  // Escritorio: dock como en Stitch. Lo que no cabe va en "Mas" (panel que se cierra al hacer clic fuera o con Esc)
-  const [masDock, setMasDock] = useState(false);
-  const cajaMas = useRef(null);
-  useEffect(() => setMasDock(false), [pathname]);
-  useEffect(() => {
-    if (!masDock) return;
-    const fuera = (e) => cajaMas.current && !cajaMas.current.contains(e.target) && setMasDock(false);
-    const tecla = (e) => e.key === 'Escape' && setMasDock(false);
-    document.addEventListener('mousedown', fuera);
-    document.addEventListener('keydown', tecla);
-    return () => {
-      document.removeEventListener('mousedown', fuera);
-      document.removeEventListener('keydown', tecla);
-    };
-  }, [masDock]);
-  const claseDock = 'shrink-0 flex flex-col items-center justify-center gap-1 min-w-[76px] px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition-all duration-200';
+  // Escritorio: dock como en Stitch con todas las opciones del rol (etiquetas cortas para que quepan) + Perfil
+  const CORTOS = {
+    '/inscripciones': 'Inscrito', '/pase-lista': 'Pase', '/constancias': 'Constancia', '/notificaciones': 'Avisos', '/agenda': 'Agenda',
+  };
+  const ICONOS_DOCK = { '/panel': 'home', '/reservas': 'bookmark_added', '/eventos': 'celebration' };
+  const itemsDock = [
+    ...MENU.filter((m) => !m.roles || m.roles.includes(sesion.rol)).map((m) => ({ a: m.a, titulo: m.texto, icono: ICONOS_DOCK[m.a] ?? m.icono, texto: CORTOS[m.a] ?? m.texto })),
+    { a: '/perfil', titulo: 'Mi perfil', icono: 'person', texto: 'Perfil' },
+  ];
+  const claseDock = 'shrink-0 flex flex-col items-center justify-center gap-1 min-w-[62px] px-2.5 py-2 rounded-full text-[12px] font-medium whitespace-nowrap transition-all duration-200';
   return (
     <>
       {reserva && (
@@ -140,76 +125,34 @@ function BarraCelular({ onNueva }) {
         </button>
       )}
 
-      {/* Escritorio: dock de vidrio flotante como en Stitch: Inicio, Agenda, Reservas, Eventos, Mas, Perfil y Salir.
-          Lo demas que puede ver el rol (Usuarios, Espacios, Reportes...) sale en "Mas", en un panel de vidrio arriba del dock. */}
-      <div className="hidden lg:block fixed z-30 bottom-4 left-1/2 -translate-x-1/2" ref={cajaMas}>
-        {masDock && extrasDock.length > 0 && (
-          <div className="aparecer absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[440px] rounded-3xl vidrio-fuerte p-3 grid grid-cols-3 gap-1.5">
-            {extrasDock.map((m) => (
-              <NavLink
-                key={m.a}
-                to={m.a}
-                onClick={() => setMasDock(false)}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-3 text-[13px] font-medium text-center transition-all duration-200 ${
-                    isActive ? 'dock-activo text-marino' : 'text-texto-2 hover:text-marino hover:bg-white/40'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icono nombre={m.icono} className="text-[24px]" relleno={isActive} />
-                    {m.texto}
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </div>
-        )}
-        <nav aria-label="Navegación" className="flex items-center gap-1 px-2.5 py-2.5 rounded-full vidrio">
-          {DOCK.map((t) => (
-            <NavLink key={t.a} to={t.a} className={({ isActive }) => `${claseDock} ${isActive ? 'dock-activo text-marino font-semibold' : 'text-texto-2 hover:text-marino hover:-translate-y-0.5'}`}>
-              {({ isActive }) => (
-                <>
-                  <Icono nombre={t.icono} className="text-[22px]" relleno={isActive} />
-                  {t.texto}
-                </>
-              )}
-            </NavLink>
-          ))}
-          {extrasDock.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setMasDock((v) => !v)}
-              aria-expanded={masDock}
-              className={`${claseDock} ${masDock || enExtraDock ? 'dock-activo text-marino font-semibold' : 'text-texto-2 hover:text-marino hover:-translate-y-0.5'}`}
-            >
-              <Icono nombre={masDock ? 'close' : 'apps'} className="text-[22px]" />
-              Más
-            </button>
-          )}
-          <NavLink to="/perfil" className={({ isActive }) => `${claseDock} ${isActive ? 'dock-activo text-marino font-semibold' : 'text-texto-2 hover:text-marino hover:-translate-y-0.5'}`}>
+      {/* Escritorio: dock de vidrio flotante como en Stitch, con TODAS las opciones del rol, Perfil y Salir */}
+      <nav
+        aria-label="Navegación"
+        className="hidden lg:flex fixed z-30 bottom-4 left-1/2 -translate-x-1/2 max-w-[96vw] items-center gap-0.5 px-2 py-2 rounded-full vidrio overflow-x-auto scroll-fino"
+      >
+        {itemsDock.map((t) => (
+          <NavLink key={t.a} to={t.a} title={t.titulo} className={({ isActive }) => `${claseDock} ${isActive ? 'dock-activo text-marino font-semibold' : 'text-texto-2 hover:text-marino hover:-translate-y-0.5'}`}>
             {({ isActive }) => (
               <>
-                <Icono nombre="person" className="text-[22px]" relleno={isActive} />
-                Perfil
+                <Icono nombre={t.icono} className="text-[21px]" relleno={isActive} />
+                {t.texto}
               </>
             )}
           </NavLink>
-          <button
-            type="button"
-            onClick={async () => {
-              await cerrarSesion();
-              navigate('/login');
-            }}
-            title="Cerrar sesión"
-            className={`${claseDock} text-texto-2 hover:text-peligro-texto hover:-translate-y-0.5`}
-          >
-            <Icono nombre="logout" className="text-[22px]" />
-            Salir
-          </button>
-        </nav>
-      </div>
+        ))}
+        <button
+          type="button"
+          onClick={async () => {
+            await cerrarSesion();
+            navigate('/login');
+          }}
+          title="Cerrar sesión"
+          className={`${claseDock} text-texto-2 hover:text-peligro-texto hover:-translate-y-0.5`}
+        >
+          <Icono nombre="logout" className="text-[21px]" />
+          Salir
+        </button>
+      </nav>
 
       {/* Celular: 4 pestañas fijas + Más */}
       <nav aria-label="Navegación" className="lg:hidden fixed z-30 bottom-3 inset-x-3 mx-auto max-w-md p-1.5 rounded-full vidrio grid grid-cols-5 gap-0.5">
